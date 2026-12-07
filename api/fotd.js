@@ -6,13 +6,51 @@ export const config = {
 
 const CULVERS_API_BASE = 'https://www.culvers.com/api/locator/getLocations';
 
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
+
+function slimGeofence(loc, originLat, originLon) {
+  const m = loc.metadata || {};
+  const coords = loc.geometryCenter?.coordinates;
+  const distanceMiles =
+    Array.isArray(coords) && coords.length === 2
+      ? haversineMiles(originLat, originLon, coords[1], coords[0])
+      : null;
+
+  return {
+    description: loc.description || '',
+    distanceMiles,
+    metadata: {
+      name: m.name || '',
+      slug: m.slug || '',
+      street: m.street || '',
+      city: m.city || '',
+      state: m.state || '',
+      postalCode: m.postalCode || '',
+      driveThruHours: m.driveThruHours || '',
+      dineInHours: m.dineInHours || '',
+      flavorOfDayName: m.flavorOfDayName || '',
+      flavorOfDaySlug: m.flavorOfDaySlug || '',
+      flavorOfTheDayDescription: m.flavorOfTheDayDescription || ''
+    }
+  };
+}
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const searchParams = url.searchParams;
 
   // Extract latitude and longitude from query params or fallback to Vercel Edge IP-Geo headers
-  let latStr = searchParams.get('lat') || request.headers.get('x-vercel-ip-latitude');
-  let lonStr = searchParams.get('long') || searchParams.get('lon') || request.headers.get('x-vercel-ip-longitude');
+  const usedEdgeGeo = !searchParams.get('lat') && !(searchParams.get('long') || searchParams.get('lon'));
+  const latStr = searchParams.get('lat') || request.headers.get('x-vercel-ip-latitude');
+  const lonStr = searchParams.get('long') || searchParams.get('lon') || request.headers.get('x-vercel-ip-longitude');
   const city = request.headers.get('x-vercel-ip-city') || '';
   const region = request.headers.get('x-vercel-ip-country-region') || '';
 
@@ -36,7 +74,7 @@ export default async function handler(request) {
   const lon = parseFloat(lonStr);
 
   // Validate coordinate ranges
-  if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+  if (Number.isNaN(lat) || Number.isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
     return new Response(
       JSON.stringify({ error: 'Invalid coordinates. Latitude must be between -90 and 90, longitude between -180 and 180.' }),
       {
@@ -51,19 +89,19 @@ export default async function handler(request) {
 
   // Parse radius and limit with safe boundaries
   let radius = parseInt(searchParams.get('radius') || '40233', 10);
-  if (isNaN(radius) || radius <= 0 || radius > 200000) {
+  if (Number.isNaN(radius) || radius <= 0 || radius > 200000) {
     radius = 40233; // ~25 miles
   }
 
   let limit = parseInt(searchParams.get('limit') || '10', 10);
-  if (isNaN(limit) || limit <= 0 || limit > 30) {
+  if (Number.isNaN(limit) || limit <= 0 || limit > 30) {
     limit = 10;
   }
 
-  const upstreamUrl = `${CULVERS_API_BASE}?lat=${lat}&long=${lon}&radius=${radius}&limit=${limit}`;
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 7500);
+  // Round to ~110m precision to improve upstream & edge cache efficiency
+  const qLat = Math.round(lat * 1000) / 1000;
+  const qLon = Math.round(lon * 1000) / 1000;
+  const upstreamUrl = `${CULVERS_API_BASE}?lat=${qLat}&long=${qLon}&radius=${radius}&limit=${limit}`;
 
   try {
     const upstreamResponse = await fetch(upstreamUrl, {
@@ -73,10 +111,8 @@ export default async function handler(request) {
         'Accept': 'application/json, text/plain, */*',
         'Accept-Language': 'en-US,en;q=0.9'
       },
-      signal: controller.signal
+      signal: AbortSignal.timeout(7500)
     });
-
-    clearTimeout(timeoutId);
 
     if (!upstreamResponse.ok) {
       return new Response(
@@ -91,34 +127,48 @@ export default async function handler(request) {
       );
     }
 
-    const data = await upstreamResponse.json();
+    const raw = await upstreamResponse.json();
+    const rawGeofences = raw?.data?.geofences || [];
+    const geofences = rawGeofences.map((loc) => slimGeofence(loc, lat, lon));
 
-    // Edge cache response for 30 minutes, allow stale-while-revalidate for 24 hours
+    const decodedCity = city ? decodeURIComponent(city) : null;
+    const decodedRegion = region ? decodeURIComponent(region) : null;
+
+    // Only edge-cache explicit coordinate requests; vary IP-geo fallback responses by client
+    const cacheHeader = usedEdgeGeo
+      ? 'private, max-age=300'
+      : 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400';
+
     const responseHeaders = new Headers({
       'Content-Type': 'application/json',
-      'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=86400',
+      'Cache-Control': cacheHeader,
       'X-Content-Type-Options': 'nosniff',
-      'X-Edge-Cache': 'HIT-ELIGIBLE'
+      'X-Edge-Cache': usedEdgeGeo ? 'PRIVATE-GEO' : 'HIT-ELIGIBLE'
     });
 
-    if (city) {
-      responseHeaders.set('X-Edge-City', decodeURIComponent(city));
-    }
-    if (region) {
-      responseHeaders.set('X-Edge-Region', decodeURIComponent(region));
-    }
+    if (decodedCity) responseHeaders.set('X-Edge-City', decodedCity);
+    if (decodedRegion) responseHeaders.set('X-Edge-Region', decodedRegion);
 
-    return new Response(JSON.stringify(data), {
-      status: 200,
-      headers: responseHeaders
-    });
-  } catch (error) {
-    clearTimeout(timeoutId);
-    const isTimeout = error.name === 'AbortError';
     return new Response(
       JSON.stringify({
-        error: isTimeout ? 'Upstream request timed out' : 'Failed to reach Culver\'s locator service',
-        detail: error.message
+        data: { geofences },
+        meta: {
+          lat: qLat,
+          lon: qLon,
+          city: decodedCity,
+          region: decodedRegion
+        }
+      }),
+      {
+        status: 200,
+        headers: responseHeaders
+      }
+    );
+  } catch (error) {
+    const isTimeout = error.name === 'TimeoutError' || error.name === 'AbortError';
+    return new Response(
+      JSON.stringify({
+        error: isTimeout ? 'Upstream request timed out' : "Failed to reach Culver's locator service"
       }),
       {
         status: isTimeout ? 504 : 502,

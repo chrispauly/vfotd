@@ -22,8 +22,6 @@ export default async function handler(request) {
   }
 
   const targetUrl = `${CULVERS_RESTAURANT_BASE}${encodeURIComponent(slug)}`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 7500);
 
   try {
     const upstreamResponse = await fetch(targetUrl, {
@@ -32,10 +30,8 @@ export default async function handler(request) {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
       },
-      signal: controller.signal
+      signal: AbortSignal.timeout(7500)
     });
-
-    clearTimeout(timeoutId);
 
     if (!upstreamResponse.ok) {
       return new Response(
@@ -71,18 +67,18 @@ export default async function handler(request) {
             }).format(new Date());
 
         upcoming = allFlavors
-          .filter(f => f.onDate && f.onDate.split('T')[0] > todayStr)
+          .filter((f) => f.onDate && f.onDate.split('T')[0] > todayStr)
           .sort((a, b) => a.onDate.localeCompare(b.onDate))
           .slice(0, 4)
-          .map(f => {
+          .map((f) => {
             const rawDate = f.onDate.split('T')[0];
             const [year, month, day] = rawDate.split('-').map(Number);
-            // Instantiate at noon (12:00) to avoid any edge timezone day shifts
-            const d = new Date(year, month - 1, day, 12, 0, 0);
+            // Instantiate at noon UTC so calendar day never shifts across timezones
+            const d = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
             return {
               date: rawDate,
-              dayName: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Chicago' }),
-              dateFormatted: d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', timeZone: 'America/Chicago' }),
+              dayName: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+              dateFormatted: d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', timeZone: 'UTC' }),
               title: f.title || f.name || 'Flavor of the Day',
               slug: f.urlSlug || '',
               image: f.image?.src || f.image?.imagePath || null
@@ -99,20 +95,20 @@ export default async function handler(request) {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'Cache-Control': 'public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400',
           'X-Content-Type-Options': 'nosniff'
         }
       }
     );
   } catch (error) {
-    clearTimeout(timeoutId);
+    const isTimeout = error.name === 'TimeoutError' || error.name === 'AbortError';
     return new Response(
       JSON.stringify({
-        error: error.name === 'AbortError' ? 'Request timed out' : 'Failed to fetch calendar',
+        error: isTimeout ? 'Request timed out' : 'Failed to fetch calendar',
         upcoming: []
       }),
       {
-        status: error.name === 'AbortError' ? 504 : 502,
+        status: isTimeout ? 504 : 502,
         headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' }
       }
     );

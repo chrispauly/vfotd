@@ -19,16 +19,35 @@ const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml'
 };
 
+const API_ROUTES = new Map([
+  ['/api/fotd', fotdHandler],
+  ['/api/geo', geoHandler],
+  ['/api/proxy', proxyHandler],
+  ['/api/calendar', calendarHandler]
+]);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || `localhost:${PORT}`}`);
+
+  // No-op stub for Vercel Web Analytics script during local development
+  if (url.pathname.startsWith('/_vercel/insights/')) {
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end('');
+    return;
+  }
 
   // Create Web Request object compatible with Edge runtime
   const webHeaders = new Headers();
@@ -54,47 +73,30 @@ const server = http.createServer(async (req, res) => {
   const middlewareRes = middleware(webRequest);
   if (middlewareRes instanceof Response) {
     res.writeHead(middlewareRes.status, Object.fromEntries(middlewareRes.headers.entries()));
-    const body = await middlewareRes.text();
-    res.end(body);
+    res.end(await middlewareRes.text());
     return;
   }
 
   // Handle Edge APIs
-  if (url.pathname === '/api/fotd') {
-    const apiRes = await fotdHandler(webRequest);
+  const apiHandler = API_ROUTES.get(url.pathname);
+  if (apiHandler) {
+    const apiRes = await apiHandler(webRequest);
     res.writeHead(apiRes.status, Object.fromEntries(apiRes.headers.entries()));
-    const body = await apiRes.text();
-    res.end(body);
+    res.end(await apiRes.text());
     return;
   }
 
-  if (url.pathname === '/api/geo') {
-    const apiRes = await geoHandler(webRequest);
-    res.writeHead(apiRes.status, Object.fromEntries(apiRes.headers.entries()));
-    const body = await apiRes.text();
-    res.end(body);
-    return;
-  }
+  // Serve static files safely from public/
+  const requestedPath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
+  const resolvedPath = path.resolve(PUBLIC_DIR, requestedPath);
+  let filePath = resolvedPath.startsWith(PUBLIC_DIR) ? resolvedPath : path.join(PUBLIC_DIR, 'index.html');
 
-  if (url.pathname === '/api/proxy') {
-    const apiRes = await proxyHandler(webRequest);
-    res.writeHead(apiRes.status, Object.fromEntries(apiRes.headers.entries()));
-    const body = await apiRes.text();
-    res.end(body);
-    return;
-  }
-
-  if (url.pathname === '/api/calendar') {
-    const apiRes = await calendarHandler(webRequest);
-    res.writeHead(apiRes.status, Object.fromEntries(apiRes.headers.entries()));
-    const body = await apiRes.text();
-    res.end(body);
-    return;
-  }
-
-  // Serve static files from public/
-  let filePath = path.join(PUBLIC_DIR, url.pathname === '/' ? 'index.html' : url.pathname);
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    if (path.extname(url.pathname)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
     filePath = path.join(PUBLIC_DIR, 'index.html');
   }
 
@@ -107,8 +109,8 @@ const server = http.createServer(async (req, res) => {
       'X-Content-Type-Options': 'nosniff'
     });
     res.end(content);
-  } catch (err) {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');
   }
 });

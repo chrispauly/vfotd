@@ -3,311 +3,384 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#005696" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1320" media="(prefers-color-scheme: dark)">
   <title>Flavor of the Day</title>
-  <meta name="description" content="Find the fresh Culver's Flavor of the Day near you instantly with real-time hours, directions, and flavor calendar.">
-  <meta name="theme-color" content="#005696">
+  <meta name="description" content="Find the fresh Culver's Flavor of the Day near you instantly with real-time hours, directions, and 4-day flavor calendar.">
 
-  <!-- Preconnect to image CDN and fonts -->
+  <!-- Preconnect to Culver's image CDN -->
   <link rel="preconnect" href="https://cdn.culvers.com" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Favicons and Manifest -->
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <!-- Icons & Manifest -->
+  <link rel="icon" type="image/svg+xml" href="/ice-cream.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
 
   <style>
     :root {
-      --culvers-blue: #005696;
-      --culvers-blue-dark: #003e6d;
-      --culvers-blue-light: #0d71bf;
-      --culvers-accent: #f8be14;
-      --culvers-accent-hover: #e5ab07;
-      --bg-gradient: linear-gradient(135deg, #0b2239 0%, #005696 100%);
-      --surface-bg: #ffffff;
-      --surface-subtle: #f8fafc;
-      --surface-border: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --text-light: #94a3b8;
-      --link-color: #005696;
-      --link-hover-color: #003e6d;
-      --btn-bg: #f8fafc;
-      --btn-border: #cbd5e1;
-      --btn-text: #005696;
-      --btn-hover-bg: #005696;
-      --btn-hover-text: #ffffff;
-      --btn-hover-border: #005696;
-      --pill-date-bg: rgba(0, 86, 150, 0.08);
-      --pill-date-text: #005696;
-      --pill-date-border: rgba(0, 86, 150, 0.15);
-      --day-card-bg: #ffffff;
-      --day-card-border: #e2e8f0;
-      --calendar-subtle-bg: #f8fafc;
-      --flavor-card-bg: linear-gradient(180deg, #f8fafc 0%, rgba(0, 86, 150, 0.05) 100%);
-      --flavor-card-border: #e2e8f0;
-      --skeleton-start: #e2e8f0;
-      --skeleton-mid: #f1f5f9;
-      --skeleton-end: #e2e8f0;
-      --success-bg: #ecfdf5;
-      --success-text: #059669;
-      --closed-bg: #fef2f2;
-      --closed-text: #dc2626;
+      color-scheme: light dark;
+
+      --brand-blue: #005696;
+      --brand-navy: #0a2540;
+      --brand-gold: #f8be14;
+      --header-bg: linear-gradient(135deg, #0a223a 0%, #005696 100%);
+
+      --page-bg: light-dark(#f1f5f9, #0b1320);
+      --surface: light-dark(#ffffff, #162032);
+      --surface-tint: light-dark(#f8fafc, #0f172a);
+      --border: light-dark(#dde5ef, #2a3a52);
+      --border-strong: light-dark(#b7cbe0, #3b5374);
+      --text: light-dark(#0f172a, #f8fafc);
+      --text-muted: light-dark(#475569, #94a3b8);
+      --link: light-dark(#005696, #38bdf8);
+      --link-hover: light-dark(#003d6b, #7dd3fc);
+
+      --btn-bg: light-dark(#f1f6fb, rgba(56, 189, 248, 0.12));
+      --btn-border: light-dark(#c2d6ea, rgba(56, 189, 248, 0.35));
+      --btn-text: light-dark(#005696, #7dd3fc);
+      --btn-hover-bg: light-dark(#005696, #38bdf8);
+      --btn-hover-text: light-dark(#ffffff, #0b1320);
+
+      --pill-bg: light-dark(rgba(0, 86, 150, 0.09), rgba(56, 189, 248, 0.16));
+      --pill-text: light-dark(#004c85, #7dd3fc);
+      --pill-border: light-dark(rgba(0, 86, 150, 0.18), rgba(56, 189, 248, 0.32));
+
+      --flavor-bg: light-dark(
+        linear-gradient(180deg, #f4f8fc 0%, #e7f1fa 100%),
+        linear-gradient(180deg, #101c2e 0%, #162942 100%)
+      );
+      --flavor-border: light-dark(#d4e3f2, #29415f);
+
+      --open-bg: light-dark(#e8f8f0, #064e3b);
+      --open-text: light-dark(#047857, #6ee7b7);
+      --closed-bg: light-dark(#feeceb, #7f1d1d);
+      --closed-text: light-dark(#b91c1c, #fca5a5);
+
+      --skel-a: light-dark(#e2e8f0, #1e293b);
+      --skel-b: light-dark(#f1f5f9, #2b3b52);
+
+      --shadow-sm: light-dark(
+        0 1px 2px rgba(15, 23, 42, 0.06),
+        0 1px 3px rgba(0, 0, 0, 0.35)
+      );
+      --shadow-md: light-dark(
+        0 6px 18px -4px rgba(0, 86, 150, 0.16),
+        0 8px 20px -4px rgba(0, 0, 0, 0.45)
+      );
+
       --radius-lg: 16px;
-      --radius-md: 10px;
-      --radius-full: 9999px;
-      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
-      --shadow-lg: 0 10px 25px -5px rgba(0, 86, 150, 0.12), 0 8px 10px -6px rgba(0, 86, 150, 0.08);
-      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --radius-md: 11px;
+      --radius-sm: 8px;
+      --radius-pill: 9999px;
+      --target-size: 28px;
+      --focus-ring: light-dark(#005696, #7dd3fc);
     }
 
-    @media (prefers-color-scheme: dark) {
+    @media (pointer: coarse) {
       :root {
-        --surface-bg: #1e293b;
-        --surface-subtle: #0f172a;
-        --surface-border: #334155;
-        --text-main: #f8fafc;
-        --text-muted: #94a3b8;
-        --text-light: #64748b;
-        --link-color: #38bdf8;
-        --link-hover-color: #7dd3fc;
-        --btn-bg: rgba(56, 189, 248, 0.12);
-        --btn-border: rgba(56, 189, 248, 0.35);
-        --btn-text: #38bdf8;
-        --btn-hover-bg: #38bdf8;
-        --btn-hover-text: #0b1320;
-        --btn-hover-border: #38bdf8;
-        --pill-date-bg: rgba(56, 189, 248, 0.18);
-        --pill-date-text: #38bdf8;
-        --pill-date-border: rgba(56, 189, 248, 0.4);
-        --day-card-bg: #0f172a;
-        --day-card-border: #334155;
-        --calendar-subtle-bg: rgba(15, 23, 42, 0.7);
-        --flavor-card-bg: linear-gradient(180deg, #0f172a 0%, rgba(56, 189, 248, 0.08) 100%);
-        --flavor-card-border: #334155;
-        --skeleton-start: #1e293b;
-        --skeleton-mid: #334155;
-        --skeleton-end: #1e293b;
-        --success-bg: #064e3b;
-        --success-text: #6ee7b7;
-        --closed-bg: #7f1d1d;
-        --closed-text: #fca5a5;
-      }
-      body {
-        background-color: #0b1320;
+        --target-size: 44px;
       }
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
+    }
+
+    body, h1, h2, p {
       margin: 0;
-      padding: 0;
     }
 
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      color: var(--text-main);
-      background-color: #f1f5f9;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background-color: var(--page-bg);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
+      overflow-wrap: break-word;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Header Banner - Compact & Streamlined */
-    header {
-      background: var(--bg-gradient);
-      color: #ffffff;
-      padding: 1.15rem 1.25rem 1.75rem;
-      position: relative;
-      overflow: hidden;
-      box-shadow: var(--shadow-md);
+    :where(a:any-link, button):focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
     }
 
-    header::after {
-      content: '';
+    .visually-hidden {
       position: absolute;
-      top: -60%;
-      right: -10%;
-      width: 320px;
-      height: 320px;
-      background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%);
-      border-radius: 50%;
-      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
 
-    .header-container {
-      max-width: 980px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
+    /* Compact Rounded Floating Header */
+    .site-header {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0.5rem auto 0;
+      padding-inline: 0.75rem;
     }
 
-    .brand-row {
+    .header-bar {
+      background: var(--header-bg);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      corner-shape: squircle;
+      padding: 0.45rem 0.65rem 0.45rem 0.5rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      corner-shape: squircle;
+      padding: 0.25rem 0.65rem 0.25rem 0.35rem;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: var(--brand-gold);
+      color: var(--brand-navy);
+      border-radius: 8px;
+      corner-shape: squircle;
+    }
+
+    .brand-icon svg {
+      width: 16px;
+      height: 16px;
     }
 
     .brand-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.6rem;
+      font-size: clamp(0.98rem, 0.88rem + 0.45vw, 1.18rem);
       font-weight: 800;
-      letter-spacing: -0.03em;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.18);
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      text-wrap: balance;
     }
 
-    .brand-title svg {
-      width: 24px;
-      height: 24px;
-      color: var(--culvers-accent);
-    }
-
-    .sub-row {
+    .header-controls {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
+      gap: 0.5rem;
       flex-wrap: wrap;
+      margin-inline-start: auto;
+    }
+
+    .location-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-pill);
+      padding: 0.22rem 0.6rem;
+      font-size: 0.8rem;
+      line-height: 1.2;
+      max-width: 100%;
+    }
+
+    .location-label {
+      color: rgba(255, 255, 255, 0.78);
+      font-weight: 500;
+    }
+
+    .location-value {
+      color: var(--brand-gold);
+      font-weight: 700;
+    }
+
+    .status-meta {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.74);
+      white-space: nowrap;
     }
 
     .refresh-btn {
       background: rgba(255, 255, 255, 0.15);
       border: 1px solid rgba(255, 255, 255, 0.28);
       color: #ffffff;
-      padding: 0.4rem 0.8rem;
-      border-radius: var(--radius-full);
-      font-size: 0.78rem;
-      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      border-radius: var(--radius-pill);
+      font: 600 0.78rem/1 inherit;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      backdrop-filter: blur(8px);
-      transition: var(--transition);
+      justify-content: center;
+      gap: 0.3rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
     .refresh-btn:hover {
-      background: rgba(255, 255, 255, 0.28);
-      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.26);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .refresh-btn:focus-visible {
+      outline-color: var(--brand-gold);
     }
 
     .refresh-btn svg {
       width: 13px;
       height: 13px;
-      transition: transform 0.4s ease;
+      flex-shrink: 0;
     }
 
-    .refresh-btn.spinning svg {
-      animation: spin 1s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      .refresh-btn.spinning svg {
+        animation: spin 0.9s linear infinite;
+      }
     }
 
     @keyframes spin {
-      100% { transform: rotate(360deg); }
+      to { transform: rotate(360deg); }
     }
 
-    .location-banner {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.92rem;
-      color: rgba(255, 255, 255, 0.92);
-      font-weight: 500;
-    }
-
-    .location-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      background: rgba(0, 0, 0, 0.22);
-      padding: 0.15rem 0.55rem;
-      border-radius: var(--radius-full);
-      font-weight: 700;
-      color: var(--culvers-accent);
-      font-size: 0.88rem;
-    }
-
-    .status-meta {
-      font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.7);
-    }
-
-    /* Main Content Container */
+    /* Main Layout */
     main {
-      max-width: 1140px;
+      max-width: 1120px;
       width: 100%;
-      margin: -0.75rem auto 2.5rem;
-      padding: 0 1.25rem;
+      margin: 0.6rem auto 0.9rem;
+      padding-inline: 0.75rem;
       flex: 1;
     }
 
-    /* Location Cards Grid */
     .grid {
+      container: cards / inline-size;
       display: flex;
       flex-direction: column;
-      gap: 1.4rem;
+      gap: 0.65rem;
     }
 
+    /* Location Cards — Container-Responsive */
     .card {
-      background: var(--surface-bg);
-      border: 1px solid var(--surface-border);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 1.4rem;
+      corner-shape: squircle;
+      padding: 0.65rem;
       display: grid;
-      grid-template-columns: minmax(220px, 1.1fr) minmax(320px, 1.5fr) 240px;
-      gap: 1.4rem;
-      align-items: stretch;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.55rem;
       box-shadow: var(--shadow-sm);
-      transition: var(--transition);
-      position: relative;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card.is-nearest {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
     }
 
     .card:hover {
-      box-shadow: var(--shadow-lg);
-      transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.4);
+      border-color: var(--link);
     }
 
-    .card-info {
+    /* Defer layout/paint for strictly below-the-fold cards */
+    .card:nth-child(n+4) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 220px;
+    }
+
+    /* Store Header (Compact) */
+    .card-store {
       display: flex;
       flex-direction: column;
+      gap: 0.25rem;
+      min-inline-size: 0;
+    }
+
+    .store-top {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 0.85rem;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .store-heading-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      min-inline-size: 0;
     }
 
     .card-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.22rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .distance-pill {
+      font-size: 0.72rem;
       font-weight: 700;
-      color: var(--text-main);
+      color: var(--pill-text);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .store-meta-row {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.3;
     }
 
     .status-pill {
       font-size: 0.72rem;
-      font-weight: 600;
-      padding: 0.2rem 0.6rem;
-      border-radius: var(--radius-full);
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: var(--radius-pill);
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
     .status-pill.open {
-      background-color: var(--success-bg);
-      color: var(--success-text);
+      background-color: var(--open-bg);
+      color: var(--open-text);
     }
 
     .status-pill.closed {
@@ -316,52 +389,132 @@
     }
 
     .card-address {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: flex-start;
-      gap: 0.35rem;
-      line-height: 1.45;
-    }
-
-    .card-links {
-      display: flex;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-      margin-top: auto;
+      min-inline-size: 0;
     }
 
     .action-link {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      font-size: 0.82rem;
-      font-weight: 600;
+      justify-content: center;
+      gap: 0.3rem;
+      font-size: 0.78rem;
+      font-weight: 700;
       color: var(--btn-text);
       text-decoration: none;
-      padding: 0.35rem 0.7rem;
-      border-radius: var(--radius-md);
+      padding: 0.25rem 0.65rem;
+      min-block-size: var(--target-size);
+      border-radius: var(--radius-sm);
       background-color: var(--btn-bg);
       border: 1px solid var(--btn-border);
-      transition: var(--transition);
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .action-link:hover {
       background-color: var(--btn-hover-bg);
       color: var(--btn-hover-text);
-      border-color: var(--btn-hover-border);
+      border-color: var(--btn-hover-bg);
     }
 
-    /* Upcoming 4-Day Flavor Calendar Strip */
+    .action-link svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Prominent Today's Flavor Hero */
+    .card-flavor {
+      position: relative;
+      display: grid;
+      grid-template-columns: 124px minmax(0, 1fr);
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: inherit;
+      background: var(--flavor-bg);
+      border: 1px solid var(--flavor-border);
+      border-radius: var(--radius-md);
+      corner-shape: squircle;
+      padding: 0.55rem 0.65rem;
+      transition: border-color 0.18s ease;
+    }
+
+    .card-flavor:hover {
+      border-color: var(--link);
+    }
+
+    .flavor-badge {
+      position: absolute;
+      top: 0.4rem;
+      left: 0.4rem;
+      z-index: 1;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: var(--brand-blue);
+      padding: 0.14rem 0.48rem;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 2px 6px rgba(0, 86, 150, 0.25);
+    }
+
+    .flavor-img {
+      width: 124px;
+      height: 124px;
+      max-inline-size: 100%;
+      object-fit: contain;
+      display: block;
+      margin-inline: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .flavor-img {
+        transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+      }
+      .card-flavor:hover .flavor-img {
+        transform: scale(1.05);
+      }
+    }
+
+    .flavor-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-inline-size: 0;
+    }
+
+    .flavor-name {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .flavor-desc {
+      font-size: 0.77rem;
+      line-height: 1.35;
+      color: var(--text-muted);
+      text-wrap: pretty;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Compact 4-Day Upcoming Flavor Strip */
     .card-calendar {
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      background: var(--calendar-subtle-bg);
-      border: 1px solid var(--surface-border);
+      gap: 0.35rem;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 0.85rem;
-      gap: 0.55rem;
+      corner-shape: squircle;
+      padding: 0.45rem 0.5rem 0.5rem;
+      min-inline-size: 0;
     }
 
     .calendar-header {
@@ -372,8 +525,7 @@
     }
 
     .calendar-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.74rem;
+      font-size: 0.68rem;
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -381,197 +533,136 @@
     }
 
     .calendar-link-more {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-size);
+      padding-inline: 0.3rem;
+      margin-block: -0.25rem;
       font-size: 0.74rem;
       font-weight: 700;
-      color: var(--link-color);
+      color: var(--link);
       text-decoration: none;
-      transition: var(--transition);
     }
 
     .calendar-link-more:hover {
-      color: var(--link-hover-color);
+      color: var(--link-hover);
       text-decoration: underline;
     }
 
     .upcoming-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.45rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.35rem;
     }
 
     .upcoming-day-card {
-      background: var(--day-card-bg);
-      border: 1px solid var(--day-card-border);
-      border-radius: var(--radius-md);
-      padding: 0.5rem 0.3rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.2rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      text-decoration: none;
-      color: inherit;
-      transition: var(--transition);
-      min-width: 0;
-    }
-
-    .upcoming-day-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--link-color);
-      box-shadow: var(--shadow-sm);
+      min-inline-size: 0;
     }
 
     .upcoming-date-pill {
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.65rem;
+      font-size: 0.63rem;
       font-weight: 800;
-      color: var(--pill-date-text);
-      background: var(--pill-date-bg);
-      border: 1px solid var(--pill-date-border);
-      padding: 0.12rem 0.4rem;
-      border-radius: var(--radius-full);
-      margin-bottom: 0.35rem;
+      color: var(--pill-text);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      padding: 0.08rem 0.32rem;
+      border-radius: var(--radius-pill);
+      margin-bottom: 0.25rem;
       white-space: nowrap;
     }
 
-    .upcoming-img-wrapper {
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 0.3rem;
-      overflow: hidden;
-    }
-
     .upcoming-img {
-      width: 100%;
-      height: 100%;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+      display: block;
+      margin-bottom: 0.2rem;
     }
 
     .upcoming-flavor-name {
-      font-size: 0.7rem;
+      font-size: 0.67rem;
       font-weight: 700;
-      color: var(--text-main);
-      line-height: 1.2;
+      color: var(--text);
+      line-height: 1.18;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      word-break: break-word;
     }
 
-    .upcoming-skeleton-item {
-      height: 90px;
-      border-radius: var(--radius-md);
-      background: linear-gradient(90deg, var(--skeleton-start) 25%, var(--skeleton-mid) 50%, var(--skeleton-end) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-    }
+    /* Desktop / Wide Card Layout via Container Query */
+    @container cards (inline-size >= 680px) {
+      .card {
+        grid-template-columns: minmax(0, 1fr) 265px;
+        grid-template-rows: auto 1fr;
+        column-gap: 0.75rem;
+        row-gap: 0.5rem;
+        padding: 0.7rem 0.75rem;
+        align-items: stretch;
+      }
 
-    /* Flavor of the Day Display - Today's Hero Tile */
-    .card-flavor {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      text-decoration: none;
-      color: inherit;
-      background: var(--flavor-card-bg);
-      border: 1px solid var(--flavor-card-border);
-      border-radius: var(--radius-md);
-      padding: 1.15rem 1rem;
-      transition: var(--transition);
-      justify-content: center;
-    }
+      .card-store {
+        grid-column: 1;
+        grid-row: 1;
+      }
 
-    .card-flavor:hover {
-      background: linear-gradient(180deg, rgba(0, 86, 150, 0.05) 0%, rgba(0, 86, 150, 0.12) 100%);
-      border-color: var(--link-color);
-    }
+      .card-calendar {
+        grid-column: 1;
+        grid-row: 2;
+        justify-content: center;
+      }
 
-    .flavor-badge {
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #ffffff;
-      background: var(--culvers-blue);
-      padding: 0.2rem 0.65rem;
-      border-radius: var(--radius-full);
-      margin-bottom: 0.75rem;
-      box-shadow: 0 2px 4px rgba(0, 86, 150, 0.18);
-    }
+      .card-flavor {
+        grid-column: 2;
+        grid-row: 1 / 3;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+        align-content: center;
+        gap: 0.35rem;
+        padding: 0.65rem 0.65rem 0.55rem;
+      }
 
-    .flavor-img-wrapper {
-      width: 100%;
-      height: 150px;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 0.75rem;
-      position: relative;
-      background: rgba(255, 255, 255, 0.5);
-    }
+      .flavor-img {
+        width: 176px;
+        height: 164px;
+      }
 
-    @media (prefers-color-scheme: dark) {
-      .flavor-img-wrapper {
-        background: rgba(15, 23, 42, 0.5);
+      .flavor-name {
+        font-size: 1.08rem;
+      }
+
+      .flavor-desc {
+        -webkit-line-clamp: 2;
+        font-size: 0.74rem;
+      }
+
+      .skeleton-flavor {
+        grid-column: 2;
+        grid-row: 1 / 3;
+        height: 224px;
       }
     }
 
-    .flavor-img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.12));
-    }
-
-    .card-flavor:hover .flavor-img {
-      transform: scale(1.08);
-    }
-
-    .flavor-name {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--text-main);
-      line-height: 1.3;
-    }
-
-    /* Skeletons */
-    .skeleton-card {
-      background: var(--surface-bg);
-      border: 1px solid var(--surface-border);
-      border-radius: var(--radius-lg);
-      padding: 1.4rem;
-      display: grid;
-      grid-template-columns: minmax(220px, 1.1fr) minmax(320px, 1.5fr) 240px;
-      gap: 1.4rem;
-      align-items: center;
-    }
-
-    .skeleton-line {
-      height: 16px;
-      background: linear-gradient(90deg, var(--skeleton-start) 25%, var(--skeleton-mid) 50%, var(--skeleton-end) 75%);
+    /* Skeletons (Matching 2-column / mobile grid to prevent CLS) */
+    .skel-shimmer {
+      background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%);
       background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 4px;
-      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
     }
 
-    .skeleton-box {
-      width: 100%;
-      height: 190px;
-      border-radius: var(--radius-md);
-      background: linear-gradient(90deg, var(--skeleton-start) 25%, var(--skeleton-mid) 50%, var(--skeleton-end) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      .skel-shimmer {
+        animation: shimmer 1.4s infinite linear;
+      }
     }
 
     @keyframes shimmer {
@@ -579,791 +670,266 @@
       100% { background-position: -200% 0; }
     }
 
-    /* State messages */
+    .skeleton-line {
+      height: 14px;
+    }
+
+    .skeleton-flavor {
+      height: 136px;
+      border-radius: var(--radius-md);
+    }
+
+    .upcoming-skeleton-item {
+      height: 82px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Empty / Error States */
     .empty-state {
-      background: var(--surface-bg);
-      border: 1px dashed var(--surface-border);
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
       border-radius: var(--radius-lg);
-      padding: 3.5rem 1.75rem;
+      corner-shape: squircle;
+      padding: 2rem 1.25rem;
       text-align: center;
       color: var(--text-muted);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.6rem;
       box-shadow: var(--shadow-sm);
     }
 
     .empty-state-icon {
-      width: 52px;
-      height: 52px;
-      margin-bottom: 0.25rem;
-      opacity: 0.85;
+      width: 48px;
+      height: 48px;
+      opacity: 0.9;
     }
 
-    .empty-state h3 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--text-main);
+    .empty-state h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      text-wrap: balance;
     }
 
     .empty-state p {
-      font-size: 0.95rem;
-      max-width: 480px;
-      line-height: 1.5;
+      font-size: 0.9rem;
+      max-width: 440px;
+      line-height: 1.45;
+      text-wrap: pretty;
     }
 
-    .empty-search-btn {
-      margin-top: 0.6rem;
+    .empty-cta-btn {
+      margin-top: 0.35rem;
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      font-family: 'Outfit', sans-serif;
-      font-size: 0.92rem;
-      font-weight: 700;
+      justify-content: center;
+      gap: 0.45rem;
+      min-block-size: var(--target-size);
+      font: 700 0.88rem/1 inherit;
       color: #ffffff;
-      background: var(--bg-gradient);
+      background: var(--header-bg);
       text-decoration: none;
-      padding: 0.65rem 1.25rem;
-      border-radius: var(--radius-full);
-      box-shadow: var(--shadow-md);
-      transition: var(--transition);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 0.55rem 1.1rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
     }
 
-    .empty-search-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-lg);
-      filter: brightness(1.1);
+    .empty-cta-btn svg {
+      width: 15px;
+      height: 15px;
     }
 
-    .empty-search-btn svg {
-      width: 16px;
-      height: 16px;
-    }
-
+    /* Slim Footer */
     footer {
       text-align: center;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       color: var(--text-muted);
-      padding: 1.5rem;
-      margin-top: auto;
+      padding: 0.6rem 0.75rem 0.85rem;
     }
 
-    @media (max-width: 980px) {
-      .card {
-        grid-template-columns: 1fr 240px;
+    /* Mobile Ultra-Compact Adjustments */
+    @media (max-width: 719px) {
+      .site-header {
+        margin-top: 0.35rem;
+        padding-inline: 0.4rem;
       }
-      .card-calendar {
-        grid-column: 1 / -1;
-      }
-      .skeleton-card {
-        grid-template-columns: 1fr 240px;
-      }
-    }
 
-    @media (max-width: 680px) {
+      .header-bar {
+        padding: 0.4rem 0.5rem;
+        gap: 0.4rem;
+        border-radius: 14px;
+      }
+
+      .brand-lockup {
+        padding: 0.2rem 0.55rem 0.2rem 0.28rem;
+      }
+
+      .header-controls {
+        flex: 1;
+        justify-content: flex-end;
+        gap: 0.35rem;
+      }
+
+      .status-meta {
+        display: none;
+      }
+
+      main {
+        margin: 0.45rem auto 0.65rem;
+        padding-inline: 0.4rem;
+      }
+
+      .grid {
+        gap: 0.5rem;
+      }
+
       .card {
-        grid-template-columns: 1fr;
-        padding: 1.25rem;
-        gap: 1.25rem;
+        padding: 0.55rem;
+        gap: 0.45rem;
+        border-radius: 14px;
       }
-      .card-calendar {
-        grid-column: 1;
-      }
+
       .card-flavor {
-        width: 100%;
-        max-width: 100%;
-        padding: 1.25rem;
+        grid-template-columns: 124px minmax(0, 1fr);
+        padding: 0.45rem 0.55rem;
+        gap: 0.55rem;
       }
-      .flavor-img-wrapper {
-        height: 180px;
+
+      .flavor-img {
+        width: 124px;
+        height: 124px;
       }
+
       .flavor-name {
-        font-size: 1.25rem;
+        font-size: 1.05rem;
       }
-      .skeleton-card {
+
+      .flavor-desc {
+        -webkit-line-clamp: 2;
+        font-size: 0.74rem;
+      }
+
+      .card-calendar {
+        padding: 0.4rem;
+      }
+
+      .upcoming-grid {
+        gap: 0.28rem;
+      }
+
+      .upcoming-day-card {
+        padding: 0.3rem 0.15rem;
+      }
+
+      .upcoming-img {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      .card-flavor {
         grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
       }
-      .skeleton-box {
-        height: 170px;
+      .flavor-img {
+        width: 136px;
+        height: 136px;
+      }
+    }
+
+    /* Forced Colors (Windows High Contrast) */
+    @media (forced-colors: active) {
+      .header-bar,
+      .brand-lockup,
+      .card,
+      .card-flavor,
+      .card-calendar,
+      .status-pill,
+      .flavor-badge,
+      .distance-pill,
+      .upcoming-day-card {
+        border: 1px solid CanvasText;
       }
     }
   </style>
-
-  <!-- Vercel Web Analytics -->
-  <script type="module">
-    import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@2/dist/index.mjs';
-    inject({ mode: 'auto' });
-  </script>
 </head>
 <body>
-  <header>
-    <div class="header-container">
-      <div class="brand-row">
+  <header class="site-header">
+    <div class="header-bar">
+      <div class="brand-lockup">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 11a5 5 0 0 1 10 0"/>
+            <path d="M5 11h14l-1.5 4.5a3 3 0 0 1-2.85 2.05h-5.3A3 3 0 0 1 6.5 15.5Z"/>
+            <path d="M12 17.5V21M9 21h6"/>
+          </svg>
+        </span>
         <h1 class="brand-title">Flavor of the Day</h1>
-        <button id="refresh-btn" class="refresh-btn" aria-label="Refresh locations">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      </div>
+
+      <div class="header-controls">
+        <div class="location-pill">
+          <span class="location-label">Near</span>
+          <span id="heading-location" class="location-value">Locating…</span>
+        </div>
+        <span id="fetch-time" class="status-meta"></span>
+        <button id="refresh-btn" type="button" class="refresh-btn" aria-label="Refresh locations">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
           <span>Refresh</span>
         </button>
       </div>
-      <div class="sub-row">
-        <div class="location-banner">
-          <span>Near:</span>
-          <div id="heading-location" class="location-badge">Detecting location...</div>
-        </div>
-        <div id="fetch-time" class="status-meta"></div>
-      </div>
     </div>
   </header>
 
   <main>
-    <div id="cards-container" class="grid" role="region" aria-live="polite">
-      <!-- Skeletons -->
-      <div class="skeleton-card">
-        <div>
-          <div class="skeleton-line" style="width: 60%; height: 24px;"></div>
-          <div class="skeleton-line" style="width: 40%; margin-top: 10px;"></div>
-          <div class="skeleton-line" style="width: 80%;"></div>
+    <p id="status-announcer" class="visually-hidden" aria-live="polite"></p>
+    <div id="cards-container" class="grid">
+      <article class="card" aria-hidden="true">
+        <div class="card-store">
+          <div class="skel-shimmer skeleton-line" style="width: 58%; height: 20px;"></div>
+          <div class="skel-shimmer skeleton-line" style="width: 76%; margin-top: 6px;"></div>
         </div>
-        <div class="skeleton-box"></div>
-      </div>
-      <div class="skeleton-card">
-        <div>
-          <div class="skeleton-line" style="width: 55%; height: 24px;"></div>
-          <div class="skeleton-line" style="width: 35%; margin-top: 10px;"></div>
-          <div class="skeleton-line" style="width: 75%;"></div>
+        <div class="skel-shimmer skeleton-flavor"></div>
+        <div class="card-calendar">
+          <div class="upcoming-grid">
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+          </div>
         </div>
-        <div class="skeleton-box"></div>
-      </div>
+      </article>
+      <article class="card" aria-hidden="true">
+        <div class="card-store">
+          <div class="skel-shimmer skeleton-line" style="width: 52%; height: 20px;"></div>
+          <div class="skel-shimmer skeleton-line" style="width: 72%; margin-top: 6px;"></div>
+        </div>
+        <div class="skel-shimmer skeleton-flavor"></div>
+        <div class="card-calendar">
+          <div class="upcoming-grid">
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+            <div class="skel-shimmer upcoming-skeleton-item"></div>
+          </div>
+        </div>
+      </article>
     </div>
   </main>
 
   <footer>
-    <p>Powered by Culver's Locator API · Built for Vercel Edge</p>
+    <p>Culver's Flavor of the Day · Edge-cached</p>
   </footer>
 
-  <script>
-    (function () {
-      'use strict';
-
-      const CACHE_KEY = 'vfotd_last_location';
-      const container = document.getElementById('cards-container');
-      const locationBadge = document.getElementById('heading-location');
-      const fetchTimeEl = document.getElementById('fetch-time');
-      const refreshBtn = document.getElementById('refresh-btn');
-
-      function parseTimeToMinutes(timeStr) {
-        if (!timeStr) return null;
-        const match = /^(?<hr>\d{1,2}):(?<min>\d{1,2})\s*(?<ampm>AM|PM)$/i.exec(timeStr.trim());
-        if (!match) return null;
-        let hr = parseInt(match.groups.hr, 10);
-        const min = parseInt(match.groups.min, 10);
-        const isPM = match.groups.ampm.toUpperCase() === 'PM';
-        if (isPM && hr !== 12) hr += 12;
-        if (!isPM && hr === 12) hr = 0;
-        return hr * 60 + min;
-      }
-
-      function calculateClosingStatus(hoursString) {
-        if (!hoursString) return { text: '', isOpen: false };
-
-        let hoursObj = {};
-        try {
-          hoursObj = typeof hoursString === 'string' ? JSON.parse(hoursString) : hoursString;
-        } catch {
-          return { text: '', isOpen: false };
-        }
-
-        const dayPrefixes = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-        const now = new Date();
-        const todayIdx = now.getDay();
-        const yestIdx = (todayIdx + 6) % 7;
-
-        const todayKey = dayPrefixes[todayIdx];
-        const yestKey = dayPrefixes[yestIdx];
-
-        const todayOpenRaw = hoursObj[todayKey + 'O'] || '10:00 AM';
-        const todayCloseRaw = hoursObj[todayKey + 'C'];
-        const yestOpenRaw = hoursObj[yestKey + 'O'] || '10:00 AM';
-        const yestCloseRaw = hoursObj[yestKey + 'C'];
-
-        if (!todayCloseRaw) return { text: '', isOpen: false };
-
-        const todayOpenMins = parseTimeToMinutes(todayOpenRaw) ?? 600;
-        const todayCloseMins = parseTimeToMinutes(todayCloseRaw) ?? 1320;
-        const yestOpenMins = parseTimeToMinutes(yestOpenRaw) ?? 600;
-        const yestCloseMins = parseTimeToMinutes(yestCloseRaw) ?? 1320;
-
-        const nowMins = now.getHours() * 60 + now.getMinutes();
-
-        // 1. Check if still open from yesterday's late-night / post-midnight shift (e.g. 1am, 2am, 3am)
-        const yestCrossesMidnight = yestCloseMins <= yestOpenMins;
-        if (yestCrossesMidnight && nowMins < yestCloseMins) {
-          const formattedClose = yestCloseRaw === '12:00 AM' ? 'midnight' : yestCloseRaw;
-          return { text: `Open · Closes at ${formattedClose}`, isOpen: true };
-        }
-
-        // 2. If before today's open time
-        if (nowMins < todayOpenMins) {
-          return { text: `Closed · Opens at ${todayOpenRaw}`, isOpen: false };
-        }
-
-        // 3. Check today's shift (including closing at midnight or post-midnight)
-        const todayCrossesMidnight = todayCloseMins <= todayOpenMins;
-        const effectiveCloseMins = todayCrossesMidnight ? todayCloseMins + 1440 : todayCloseMins;
-
-        if (nowMins < effectiveCloseMins) {
-          const formattedClose = todayCloseRaw === '12:00 AM' ? 'midnight' : todayCloseRaw;
-          return { text: `Open · Closes at ${formattedClose}`, isOpen: true };
-        }
-
-        const formattedClose = todayCloseRaw === '12:00 AM' ? 'midnight' : todayCloseRaw;
-        return { text: `Closed today at ${formattedClose}`, isOpen: false };
-      }
-
-      function createSafeElement(tag, className, textContent) {
-        const el = document.createElement(tag);
-        if (className) el.className = className;
-        if (textContent) el.textContent = textContent;
-        return el;
-      }
-
-      function renderLocations(locations, cityName) {
-        if (cityName) {
-          locationBadge.textContent = cityName;
-        }
-
-        container.innerHTML = '';
-
-        const validLocations = (locations || []).filter(loc => loc?.metadata?.flavorOfDayName);
-
-        if (validLocations.length === 0) {
-          const emptyDiv = createSafeElement('div', 'empty-state');
-
-          const iconImg = document.createElement('img');
-          iconImg.className = 'empty-state-icon';
-          iconImg.src = '/ice-cream.svg';
-          iconImg.alt = 'Ice Cream Cone';
-          emptyDiv.appendChild(iconImg);
-
-          const title = createSafeElement('h3', '', 'No Culver\'s Locations Found Nearby');
-          const msgText = cityName && cityName !== 'Current Location' && cityName !== 'Your Location' && cityName !== 'Your Area'
-            ? `No Culver's locations with active daily flavors were found near ${cityName}.`
-            : 'No Culver\'s locations with active daily flavors were found in your current area.';
-          const msg = createSafeElement('p', '', msgText);
-          emptyDiv.appendChild(title);
-          emptyDiv.appendChild(msg);
-
-          const searchArea = cityName && cityName !== 'Current Location' && cityName !== 'Your Location' && cityName !== 'Your Area'
-            ? `in ${cityName}`
-            : 'near me';
-          const query = `best custard or ice cream shops ${searchArea}`;
-          const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
-
-          const searchBtn = createSafeElement('a', 'empty-search-btn', 'Find Custard & Ice Cream on Google');
-          searchBtn.href = searchUrl;
-          searchBtn.target = '_blank';
-          searchBtn.rel = 'noopener noreferrer';
-
-          const searchIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          searchIcon.setAttribute('viewBox', '0 0 24 24');
-          searchIcon.setAttribute('fill', 'none');
-          searchIcon.setAttribute('stroke', 'currentColor');
-          searchIcon.setAttribute('stroke-width', '2');
-          searchIcon.setAttribute('stroke-linecap', 'round');
-          searchIcon.setAttribute('stroke-linejoin', 'round');
-          searchIcon.innerHTML = '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>';
-          searchBtn.prepend(searchIcon);
-
-          emptyDiv.appendChild(searchBtn);
-          container.appendChild(emptyDiv);
-          return;
-        }
-
-        const fragment = document.createDocumentFragment();
-
-        validLocations.forEach(loc => {
-          const meta = loc.metadata || {};
-          const card = createSafeElement('div', 'card');
-
-          // Left column: Info
-          const info = createSafeElement('div', 'card-info');
-
-          // Title & Hours
-          const titleRow = createSafeElement('div', 'card-title');
-          const nameSpan = createSafeElement('span', '', loc.description || meta.name || 'Culver\'s');
-          titleRow.appendChild(nameSpan);
-
-          const hoursStatus = calculateClosingStatus(meta.driveThruHours || meta.dineInHours);
-          if (hoursStatus.text) {
-            const pill = createSafeElement(
-              'span',
-              `status-pill ${hoursStatus.isOpen ? 'open' : 'closed'}`,
-              hoursStatus.text
-            );
-            titleRow.appendChild(pill);
-          }
-          info.appendChild(titleRow);
-
-          // Address
-          const addressParts = [meta.street, meta.city, meta.state, meta.postalCode].filter(Boolean);
-          const fullAddress = addressParts.join(', ');
-          const addrRow = createSafeElement('div', 'card-address', fullAddress);
-          info.appendChild(addrRow);
-
-          // Action links
-          const linksRow = createSafeElement('div', 'card-links');
-
-          const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`;
-          const directionsLink = createSafeElement('a', 'action-link', 'Directions');
-          directionsLink.href = mapsUrl;
-          directionsLink.target = '_blank';
-          directionsLink.rel = 'noopener noreferrer';
-          linksRow.appendChild(directionsLink);
-
-          if (meta.slug) {
-            const calendarUrl = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}#view-calendar`;
-            const calLink = createSafeElement('a', 'action-link', 'Flavor Calendar');
-            calLink.href = calendarUrl;
-            calLink.target = '_blank';
-            calLink.rel = 'noopener noreferrer';
-            linksRow.appendChild(calLink);
-          }
-
-          info.appendChild(linksRow);
-          card.appendChild(info);
-
-          // Middle column: 4-Day Upcoming Flavor Calendar
-          const calendarBox = createSafeElement('div', 'card-calendar');
-          const calHeader = createSafeElement('div', 'calendar-header');
-          const calTitle = createSafeElement('div', 'calendar-title', 'Next 4 Days');
-          calHeader.appendChild(calTitle);
-          if (meta.slug) {
-            const calMore = createSafeElement('a', 'calendar-link-more', 'Full Month →');
-            calMore.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}#view-calendar`;
-            calMore.target = '_blank';
-            calMore.rel = 'noopener noreferrer';
-            calHeader.appendChild(calMore);
-          }
-          calendarBox.appendChild(calHeader);
-
-          // Skeletons while loading
-          const skelGrid = createSafeElement('div', 'upcoming-grid');
-          for (let i = 0; i < 4; i++) {
-            const skelItem = createSafeElement('div', 'upcoming-skeleton-item');
-            skelGrid.appendChild(skelItem);
-          }
-          calendarBox.appendChild(skelGrid);
-          card.appendChild(calendarBox);
-
-          if (meta.slug) {
-            loadUpcomingCalendar(meta.slug, calendarBox);
-          } else {
-            calendarBox.style.display = 'none';
-          }
-
-          // Right column: Flavor card (Today's Hero Flavor)
-          const flavorCard = createSafeElement('a', 'card-flavor');
-          if (meta.slug) {
-            flavorCard.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}#view-calendar`;
-            flavorCard.target = '_blank';
-            flavorCard.rel = 'noopener noreferrer';
-          }
-
-          const flavorBadge = createSafeElement('span', 'flavor-badge', 'Today\'s Flavor');
-          flavorCard.appendChild(flavorBadge);
-
-          const imgWrapper = createSafeElement('div', 'flavor-img-wrapper');
-          const img = document.createElement('img');
-          img.className = 'flavor-img';
-          img.loading = 'lazy';
-          img.alt = meta.flavorOfDayName || 'Flavor of the Day';
-          img.width = 160;
-          img.height = 150;
-          img.src = meta.flavorOfDaySlug
-            ? `https://cdn.culvers.com/menu-item-detail/${encodeURIComponent(meta.flavorOfDaySlug)}`
-            : '/ice-cream.svg';
-
-          img.onerror = function () {
-            this.onerror = null;
-            this.src = '/ice-cream.svg';
-          };
-
-          imgWrapper.appendChild(img);
-          flavorCard.appendChild(imgWrapper);
-
-          const flavorDetails = createSafeElement('div', 'flavor-details');
-          const flavorName = createSafeElement('div', 'flavor-name', meta.flavorOfDayName);
-          flavorDetails.appendChild(flavorName);
-          flavorCard.appendChild(flavorDetails);
-
-          card.appendChild(flavorCard);
-          fragment.appendChild(card);
-        });
-
-        container.appendChild(fragment);
-      }
-
-      const calendarCache = new Map();
-
-      async function loadUpcomingCalendar(slug, containerEl) {
-        if (!slug || !containerEl) return;
-
-        const localToday = new Intl.DateTimeFormat('en-CA', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit'
-        }).format(new Date());
-
-        const cacheKey = `${slug}_${localToday}`;
-
-        if (calendarCache.has(cacheKey)) {
-          renderUpcomingFlavors(calendarCache.get(cacheKey), containerEl, slug);
-          return;
-        }
-
-        try {
-          const res = await fetch(`/api/calendar?slug=${encodeURIComponent(slug)}&date=${localToday}`);
-          if (!res.ok) throw new Error('Calendar fetch failed');
-          const data = await res.json();
-          const upcoming = data.upcoming || [];
-          calendarCache.set(cacheKey, upcoming);
-          renderUpcomingFlavors(upcoming, containerEl, slug);
-        } catch (e) {
-          containerEl.style.display = 'none';
-        }
-      }
-
-      function renderUpcomingFlavors(upcomingList, containerEl, slug) {
-        if (!upcomingList || upcomingList.length === 0) {
-          containerEl.style.display = 'none';
-          return;
-        }
-
-        containerEl.innerHTML = '';
-        const headerRow = createSafeElement('div', 'calendar-header');
-        const title = createSafeElement('div', 'calendar-title', 'Next 4 Days');
-        const moreLink = createSafeElement('a', 'calendar-link-more', 'Full Month →');
-        moreLink.href = `https://www.culvers.com/restaurants/${encodeURIComponent(slug)}#view-calendar`;
-        moreLink.target = '_blank';
-        moreLink.rel = 'noopener noreferrer';
-        headerRow.appendChild(title);
-        headerRow.appendChild(moreLink);
-        containerEl.appendChild(headerRow);
-
-        const grid = createSafeElement('div', 'upcoming-grid');
-        upcomingList.forEach(item => {
-          const dayCard = createSafeElement('a', 'upcoming-day-card');
-          dayCard.href = `https://www.culvers.com/restaurants/${encodeURIComponent(slug)}#view-calendar`;
-          dayCard.target = '_blank';
-          dayCard.rel = 'noopener noreferrer';
-          dayCard.title = `${item.dayName} ${item.dateFormatted}: ${item.title}`;
-
-          const datePill = createSafeElement('div', 'upcoming-date-pill', `${item.dayName} ${item.dateFormatted}`);
-          dayCard.appendChild(datePill);
-
-          const imgWrap = createSafeElement('div', 'upcoming-img-wrapper');
-          const img = document.createElement('img');
-          img.className = 'upcoming-img';
-          img.loading = 'lazy';
-          img.alt = item.title;
-          img.width = 44;
-          img.height = 44;
-          img.src = item.image || '/ice-cream.svg';
-          img.onerror = function () {
-            this.onerror = null;
-            this.src = '/ice-cream.svg';
-          };
-          imgWrap.appendChild(img);
-          dayCard.appendChild(imgWrap);
-
-          const nameEl = createSafeElement('div', 'upcoming-flavor-name', item.title);
-          dayCard.appendChild(nameEl);
-
-          grid.appendChild(dayCard);
-        });
-
-        containerEl.appendChild(grid);
-      }
-
-      const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes fresh threshold
-      let activeFetchId = 0;
-      let lastGpsTimestamp = 0;
-      let currentRenderedCoords = null;
-      let isResolvingLocation = false;
-
-      function extractCityFromLocations(locations) {
-        if (locations && locations.length > 0) {
-          const firstMeta = locations[0]?.metadata;
-          if (firstMeta?.city && firstMeta?.state) {
-            return `${firstMeta.city}, ${firstMeta.state}`;
-          }
-          if (firstMeta?.city) return firstMeta.city;
-        }
-        return null;
-      }
-
-      function getPositionPromise(options, timeoutMs) {
-        return new Promise((resolve, reject) => {
-          if (!navigator.geolocation) {
-            return reject(new Error('Geolocation not supported'));
-          }
-          let timedOut = false;
-          const timer = setTimeout(() => {
-            timedOut = true;
-            reject(new Error('GPS timeout'));
-          }, timeoutMs);
-
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              if (!timedOut) {
-                clearTimeout(timer);
-                resolve(pos);
-              }
-            },
-            (err) => {
-              if (!timedOut) {
-                clearTimeout(timer);
-                reject(err);
-              }
-            },
-            options
-          );
-        });
-      }
-
-      async function fetchFlavors(lat, lon, knownCityName, isOptimistic = false) {
-        const thisFetchId = ++activeFetchId;
-        refreshBtn.classList.add('spinning');
-        try {
-          const res = await fetch(`/api/fotd?lat=${lat}&lon=${lon}`);
-          if (!res.ok) throw new Error(`API error (${res.status})`);
-
-          const data = await res.json();
-          // Drop stale responses if a newer fetch was initiated
-          if (thisFetchId !== activeFetchId) return true;
-
-          const geofences = data?.data?.geofences || [];
-
-          // Derive best city name
-          let displayCity = knownCityName;
-          if (!displayCity || displayCity === 'Your Location' || displayCity === 'Current Location' || displayCity === 'Your Area') {
-            const nearestCity = extractCityFromLocations(geofences);
-            if (nearestCity) {
-              displayCity = nearestCity;
-            }
-          }
-
-          renderLocations(geofences, displayCity || 'Your Location');
-          fetchTimeEl.textContent = `Updated: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-          // Update cache with fresh timestamp
-          try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify({
-              lat,
-              lon,
-              cityName: displayCity || 'Your Location',
-              timestamp: Date.now()
-            }));
-          } catch {}
-
-          currentRenderedCoords = { lat, lon, cityName: displayCity };
-          return true;
-        } catch (err) {
-          if (thisFetchId !== activeFetchId) return false;
-          console.error('Fetch error:', err);
-          if (!currentRenderedCoords) {
-            container.innerHTML = `
-              <div class="empty-state">
-                <img class="empty-state-icon" src="/ice-cream.svg" alt="Ice Cream Cone">
-                <h3>Unable to Load Flavors</h3>
-                <p>Please check your internet connection and try again.</p>
-                <button id="retry-fetch-btn" class="empty-search-btn" style="cursor:pointer;border:none;">
-                  <span>Retry</span>
-                </button>
-              </div>
-            `;
-            const retryBtn = document.getElementById('retry-fetch-btn');
-            if (retryBtn) {
-              retryBtn.addEventListener('click', () => resolveLocationAndFetch(true));
-            }
-          }
-          return false;
-        } finally {
-          if (thisFetchId === activeFetchId) {
-            refreshBtn.classList.remove('spinning');
-          }
-        }
-      }
-
-      function renderLocationPermissionState() {
-        container.innerHTML = `
-          <div class="empty-state">
-            <img class="empty-state-icon" src="/ice-cream.svg" alt="Ice Cream Cone">
-            <h3>Location Access Needed</h3>
-            <p>We need your location to show the closest Culver's Flavor of the Day.</p>
-            <button id="enable-location-btn" class="empty-search-btn" style="cursor:pointer;border:none;">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-              </svg>
-              <span>Find Flavors Near Me</span>
-            </button>
-          </div>
-        `;
-        const enableBtn = document.getElementById('enable-location-btn');
-        if (enableBtn) {
-          enableBtn.addEventListener('click', () => {
-            resolveLocationAndFetch(true);
-          });
-        }
-      }
-
-      async function resolveLocationAndFetch(forceRefresh = false) {
-        if (isResolvingLocation && !forceRefresh) return;
-        isResolvingLocation = true;
-        refreshBtn.classList.add('spinning');
-
-        let cached = null;
-        try {
-          const raw = localStorage.getItem(CACHE_KEY);
-          if (raw) cached = JSON.parse(raw);
-        } catch {}
-
-        const now = Date.now();
-        const hasCachedCoords = Boolean(cached && cached.lat && cached.lon);
-        const isCacheFresh = hasCachedCoords && cached.timestamp && (now - cached.timestamp < CACHE_TTL_MS);
-
-        // 1. Optimistic Fast Paint: If we have cached coords and this isn't a forced refresh, paint immediately
-        if (hasCachedCoords && !forceRefresh) {
-          locationBadge.textContent = cached.cityName || 'Your Location';
-          currentRenderedCoords = { lat: cached.lat, lon: cached.lon, cityName: cached.cityName };
-          fetchFlavors(cached.lat, cached.lon, cached.cityName, true);
-        }
-
-        let locationResolved = false;
-
-        // 2. Stage A: Fast Coarse GPS (cell/Wi-Fi triangulation, fast 3.5s timeout, low battery impact)
-        try {
-          const coarsePos = await getPositionPromise(
-            { enableHighAccuracy: false, timeout: 3500, maximumAge: 60000 },
-            3500
-          );
-          const lat = coarsePos.coords.latitude;
-          const lon = coarsePos.coords.longitude;
-          lastGpsTimestamp = Date.now();
-
-          const distanceMoved = currentRenderedCoords
-            ? Math.hypot(currentRenderedCoords.lat - lat, currentRenderedCoords.lon - lon)
-            : 999;
-
-          // If moved > 300m (~0.003 deg) or if forced or cache was stale/missing, update immediately!
-          if (forceRefresh || !isCacheFresh || distanceMoved > 0.003) {
-            locationBadge.textContent = 'Updating...';
-            await fetchFlavors(lat, lon, null);
-          }
-          locationResolved = true;
-        } catch (coarseErr) {
-          // Coarse GPS failed/timed out or blocked
-        }
-
-        // 3. Stage B: Edge IP-Geo Fallback (runs if coarse GPS timed out, failed, or was indoors)
-        if (!locationResolved) {
-          try {
-            const geoRes = await fetch('/api/geo');
-            if (geoRes.ok) {
-              const geoData = await geoRes.json();
-              if (geoData.hasGeo && geoData.latitude && geoData.longitude) {
-                const edgeCity = geoData.city
-                  ? (geoData.region ? `${geoData.city}, ${geoData.region}` : geoData.city)
-                  : null;
-
-                const distanceMoved = currentRenderedCoords
-                  ? Math.hypot(currentRenderedCoords.lat - geoData.latitude, currentRenderedCoords.lon - geoData.longitude)
-                  : 999;
-
-                // Update if moved > 3 miles (~0.045 deg) or cache was stale/missing
-                if (forceRefresh || !isCacheFresh || distanceMoved > 0.045) {
-                  locationBadge.textContent = edgeCity || 'Your Area';
-                  await fetchFlavors(geoData.latitude, geoData.longitude, edgeCity);
-                }
-                locationResolved = true;
-              }
-            }
-          } catch (edgeErr) {
-            // Edge geo failed
-          }
-        }
-
-        // 4. Stage C: High-Accuracy GPS Fine-Tuning (satellite precision)
-        try {
-          const finePos = await getPositionPromise(
-            { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 },
-            7500
-          );
-          const fineLat = finePos.coords.latitude;
-          const fineLon = finePos.coords.longitude;
-          lastGpsTimestamp = Date.now();
-
-          const distanceMoved = currentRenderedCoords
-            ? Math.hypot(currentRenderedCoords.lat - fineLat, currentRenderedCoords.lon - fineLon)
-            : 999;
-
-          if (forceRefresh || distanceMoved > 0.003 || !currentRenderedCoords) {
-            await fetchFlavors(fineLat, fineLon, null);
-          }
-          locationResolved = true;
-        } catch (fineErr) {
-          // Fine GPS failed / timed out
-        }
-
-        // 5. Final fallback if nothing worked and no cache was rendered
-        if (!locationResolved && !currentRenderedCoords) {
-          locationBadge.textContent = 'Location Required';
-          renderLocationPermissionState();
-        }
-
-        refreshBtn.classList.remove('spinning');
-        isResolvingLocation = false;
-      }
-
-      // Refresh button: forces live GPS & Edge re-query without relying on old cache
-      refreshBtn.addEventListener('click', () => {
-        resolveLocationAndFetch(true);
-      });
-
-      // When tab becomes active / phone unlocks / app re-focused
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          if (Date.now() - lastGpsTimestamp > 180000) {
-            resolveLocationAndFetch(false);
-          }
-        }
-      });
-
-      window.addEventListener('pageshow', (event) => {
-        if (event.persisted || Date.now() - lastGpsTimestamp > 180000) {
-          resolveLocationAndFetch(false);
-        }
-      });
-
-      // Auto-schedule refresh at next 6:00 AM (Culver's flavor switch time)
-      function scheduleNextFlavorRefresh() {
-        const now = new Date();
-        const next6am = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() >= 6 ? 1 : 0), 6, 1, 0);
-        const msUntil6am = next6am.getTime() - Date.now();
-        setTimeout(() => {
-          window.location.reload();
-        }, Math.max(1000, msUntil6am));
-      }
-
-      resolveLocationAndFetch(false);
-      scheduleNextFlavorRefresh();
-    })();
-  </script>
+  <script type="module" src="/app.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
