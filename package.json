@@ -1,6 +1,6 @@
 {
   "name": "vfotd",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Fast Culver's Flavor of the Day tracker built for Vercel Edge",
   "main": "server.js",
   "type": "module",
@@ -17,8 +17,5 @@
     "geolocation"
   ],
   "author": "Chris Pauly",
-  "license": "MIT",
-  "dependencies": {
-    "@vercel/analytics": "^2.0.1"
-  }
+  "license": "MIT"
 }

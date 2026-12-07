@@ -4,6 +4,7 @@ import fotdHandler from '../api/fotd.js';
 import geoHandler from '../api/geo.js';
 import proxyHandler from '../api/proxy.js';
 import calendarHandler from '../api/calendar.js';
+import { calculateClosingStatus } from '../public/app.js';
 
 console.log('🧪 Starting vfotd Edge Security & API Tests...\n');
 
@@ -118,12 +119,11 @@ async function runTests() {
   // --- 4. Live API & Edge Caching Tests ---
   console.log('\n--- 4. Live Culver Locator Query & Edge Caching ---');
 
-  await testAsync('Fetches live Flavor of the Day data for valid coordinates (Madison, WI)', async () => {
+  await testAsync('Fetches slim live Flavor of the Day data for valid coordinates (Madison, WI)', async () => {
     const req = new Request('http://localhost:3000/api/fotd?lat=43.0731&lon=-89.4012&limit=5');
     const res = await fotdHandler(req);
     assert.strictEqual(res.status, 200, 'Should return status 200');
 
-    // Check edge cache headers
     const cacheControl = res.headers.get('cache-control');
     assert.ok(cacheControl && cacheControl.includes('s-maxage=1800'), 'Should contain Edge Cache-Control headers');
 
@@ -131,8 +131,10 @@ async function runTests() {
     assert.ok(data?.data?.geofences?.length > 0, 'Should return geofences list');
 
     const firstLoc = data.data.geofences[0];
-    console.log(`      Sample location found: ${firstLoc.description} -> Flavor: ${firstLoc.metadata.flavorOfDayName}`);
+    console.log(`      Sample location found: ${firstLoc.description} (${firstLoc.distanceMiles} mi) -> Flavor: ${firstLoc.metadata.flavorOfDayName}`);
     assert.ok(firstLoc.metadata.flavorOfDayName, 'Should have flavor of the day name');
+    assert.strictEqual(firstLoc.geometry, undefined, 'Should strip bloated polygon geometry');
+    assert.strictEqual(typeof firstLoc.distanceMiles, 'number', 'Should compute distance in miles');
   });
 
   await testAsync('Returns edge geo fallback correctly', async () => {
@@ -153,66 +155,8 @@ async function runTests() {
     assert.strictEqual(data.hasGeo, true);
   });
 
-  // --- 5. Hours & Midnight Status Tests ---
+  // --- 5. Hours & Midnight Status Tests (testing real frontend export) ---
   console.log('\n--- 5. Closing Hours & Midnight Calculation ---');
-
-  function parseTimeToMinutes(timeStr) {
-    if (!timeStr) return null;
-    const match = /^(?<hr>\d{1,2}):(?<min>\d{1,2})\s*(?<ampm>AM|PM)$/i.exec(timeStr.trim());
-    if (!match) return null;
-    let hr = parseInt(match.groups.hr, 10);
-    const min = parseInt(match.groups.min, 10);
-    const isPM = match.groups.ampm.toUpperCase() === 'PM';
-    if (isPM && hr !== 12) hr += 12;
-    if (!isPM && hr === 12) hr = 0;
-    return hr * 60 + min;
-  }
-
-  function calculateClosingStatus(hoursString, mockDate = new Date()) {
-    if (!hoursString) return { text: '', isOpen: false };
-    let hoursObj = typeof hoursString === 'string' ? JSON.parse(hoursString) : hoursString;
-    const dayPrefixes = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-    const todayIdx = mockDate.getDay();
-    const yestIdx = (todayIdx + 6) % 7;
-
-    const todayKey = dayPrefixes[todayIdx];
-    const yestKey = dayPrefixes[yestIdx];
-
-    const todayOpenRaw = hoursObj[todayKey + 'O'] || '10:00 AM';
-    const todayCloseRaw = hoursObj[todayKey + 'C'];
-    const yestOpenRaw = hoursObj[yestKey + 'O'] || '10:00 AM';
-    const yestCloseRaw = hoursObj[yestKey + 'C'];
-
-    if (!todayCloseRaw) return { text: '', isOpen: false };
-
-    const todayOpenMins = parseTimeToMinutes(todayOpenRaw) ?? 600;
-    const todayCloseMins = parseTimeToMinutes(todayCloseRaw) ?? 1320;
-    const yestOpenMins = parseTimeToMinutes(yestOpenRaw) ?? 600;
-    const yestCloseMins = parseTimeToMinutes(yestCloseRaw) ?? 1320;
-
-    const nowMins = mockDate.getHours() * 60 + mockDate.getMinutes();
-
-    const yestCrossesMidnight = yestCloseMins <= yestOpenMins;
-    if (yestCrossesMidnight && nowMins < yestCloseMins) {
-      const formattedClose = yestCloseRaw === '12:00 AM' ? 'midnight' : yestCloseRaw;
-      return { text: `Open · Closes at ${formattedClose}`, isOpen: true };
-    }
-
-    if (nowMins < todayOpenMins) {
-      return { text: `Closed · Opens at ${todayOpenRaw}`, isOpen: false };
-    }
-
-    const todayCrossesMidnight = todayCloseMins <= todayOpenMins;
-    const effectiveCloseMins = todayCrossesMidnight ? todayCloseMins + 1440 : todayCloseMins;
-
-    if (nowMins < effectiveCloseMins) {
-      const formattedClose = todayCloseRaw === '12:00 AM' ? 'midnight' : todayCloseRaw;
-      return { text: `Open · Closes at ${formattedClose}`, isOpen: true };
-    }
-
-    const formattedClose = todayCloseRaw === '12:00 AM' ? 'midnight' : todayCloseRaw;
-    return { text: `Closed today at ${formattedClose}`, isOpen: false };
-  }
 
   test('Correctly shows Open at 4:15 PM when closing time is 12:00 AM midnight', () => {
     const midnightHours = JSON.stringify({
@@ -234,15 +178,21 @@ async function runTests() {
   });
 
   await testAsync('Fetches upcoming 4-day calendar for valid restaurant slug', async () => {
-    const req = new Request('http://localhost:3000/api/calendar?slug=madison-todd-drive&date=2026-08-15');
+    const todayStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Chicago',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+
+    const req = new Request(`http://localhost:3000/api/calendar?slug=madison-todd-drive&date=${todayStr}`);
     const res = await calendarHandler(req);
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.strictEqual(data.slug, 'madison-todd-drive');
     assert.ok(Array.isArray(data.upcoming), 'Should return upcoming array');
     assert.strictEqual(data.upcoming.length, 4);
-    assert.strictEqual(data.upcoming[0].dayName, 'Sun');
-    assert.strictEqual(data.upcoming[0].dateFormatted, '8/16');
+    assert.ok(data.upcoming[0].date > todayStr, 'First upcoming date should be after today');
     console.log(`      Upcoming days retrieved: ${data.upcoming.length}`);
     console.log(`      First upcoming day: ${data.upcoming[0].dayName} (${data.upcoming[0].dateFormatted}) -> ${data.upcoming[0].title}`);
   });
@@ -256,7 +206,7 @@ async function runTests() {
   }
 }
 
-runTests().catch(err => {
+runTests().catch((err) => {
   console.error('Fatal test error:', err);
   process.exit(1);
 });

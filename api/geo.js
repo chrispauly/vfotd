@@ -24,7 +24,7 @@ export default async function handler(request) {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Cache-Control': 'private, no-cache',
         'X-Content-Type-Options': 'nosniff'
       }
     }
