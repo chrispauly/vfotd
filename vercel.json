@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "outputDirectory": "public",
   "cleanUrls": true,
   "trailingSlash": false,
@@ -47,7 +48,7 @@
       ]
     },
     {
-      "source": "/app.js",
+      "source": "/assets/:path*.js",
       "headers": [
         {
           "key": "Cache-Control",

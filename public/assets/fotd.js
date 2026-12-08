@@ -1,74 +1,78 @@
-// Culver's Flavor of the Day — Slim Client App
+// Culver's Flavor of the Day — Slim Client Script
+(function () {
+  'use strict';
 
-const CACHE_KEY = 'vfotd_last_location';
-const CACHE_TTL_MS = 30 * 60 * 1000;
-const MOVE_THRESHOLD_DEG = 0.003; // ~300m
+  const CACHE_KEY = 'vfotd_last_location';
+  const CACHE_TTL_MS = 30 * 60 * 1000;
+  const MOVE_THRESHOLD_DEG = 0.003; // ~300m
 
-export function parseTimeToMinutes(timeStr) {
-  if (!timeStr) return null;
-  const match = /^(?<hr>\d{1,2}):(?<min>\d{1,2})\s*(?<ampm>AM|PM)$/i.exec(timeStr.trim());
-  if (!match) return null;
-  let hr = parseInt(match.groups.hr, 10);
-  const min = parseInt(match.groups.min, 10);
-  const isPM = match.groups.ampm.toUpperCase() === 'PM';
-  if (isPM && hr !== 12) hr += 12;
-  if (!isPM && hr === 12) hr = 0;
-  return hr * 60 + min;
-}
-
-export function calculateClosingStatus(hoursString, now = new Date()) {
-  if (!hoursString) return { text: '', isOpen: false };
-
-  let hoursObj;
-  try {
-    hoursObj = typeof hoursString === 'string' ? JSON.parse(hoursString) : hoursString;
-  } catch {
-    return { text: '', isOpen: false };
+  function parseTimeToMinutes(timeStr) {
+    if (!timeStr) return null;
+    const match = /^(?<hr>\d{1,2}):(?<min>\d{1,2})\s*(?<ampm>AM|PM)$/i.exec(timeStr.trim());
+    if (!match) return null;
+    let hr = parseInt(match.groups.hr, 10);
+    const min = parseInt(match.groups.min, 10);
+    const isPM = match.groups.ampm.toUpperCase() === 'PM';
+    if (isPM && hr !== 12) hr += 12;
+    if (!isPM && hr === 12) hr = 0;
+    return hr * 60 + min;
   }
 
-  const dayPrefixes = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  const todayIdx = now.getDay();
-  const yestIdx = (todayIdx + 6) % 7;
+  function calculateClosingStatus(hoursString, now = new Date()) {
+    if (!hoursString) return { text: '', isOpen: false };
 
-  const todayKey = dayPrefixes[todayIdx];
-  const yestKey = dayPrefixes[yestIdx];
+    let hoursObj;
+    try {
+      hoursObj = typeof hoursString === 'string' ? JSON.parse(hoursString) : hoursString;
+    } catch {
+      return { text: '', isOpen: false };
+    }
 
-  const todayOpenRaw = hoursObj[`${todayKey}O`] || '10:00 AM';
-  const todayCloseRaw = hoursObj[`${todayKey}C`];
-  const yestOpenRaw = hoursObj[`${yestKey}O`] || '10:00 AM';
-  const yestCloseRaw = hoursObj[`${yestKey}C`];
+    const dayPrefixes = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    const todayIdx = now.getDay();
+    const yestIdx = (todayIdx + 6) % 7;
 
-  if (!todayCloseRaw) return { text: '', isOpen: false };
+    const todayKey = dayPrefixes[todayIdx];
+    const yestKey = dayPrefixes[yestIdx];
 
-  const todayOpenMins = parseTimeToMinutes(todayOpenRaw) ?? 600;
-  const todayCloseMins = parseTimeToMinutes(todayCloseRaw) ?? 1320;
-  const yestOpenMins = parseTimeToMinutes(yestOpenRaw) ?? 600;
-  const yestCloseMins = parseTimeToMinutes(yestCloseRaw) ?? 1320;
-  const nowMins = now.getHours() * 60 + now.getMinutes();
+    const todayOpenRaw = hoursObj[`${todayKey}O`] || '10:00 AM';
+    const todayCloseRaw = hoursObj[`${todayKey}C`];
+    const yestOpenRaw = hoursObj[`${yestKey}O`] || '10:00 AM';
+    const yestCloseRaw = hoursObj[`${yestKey}C`];
 
-  const fmt = (raw) => (raw === '12:00 AM' ? 'midnight' : raw);
+    if (!todayCloseRaw) return { text: '', isOpen: false };
 
-  if (yestCloseMins <= yestOpenMins && nowMins < yestCloseMins) {
-    return { text: `Open · Closes at ${fmt(yestCloseRaw)}`, isOpen: true };
+    const todayOpenMins = parseTimeToMinutes(todayOpenRaw) ?? 600;
+    const todayCloseMins = parseTimeToMinutes(todayCloseRaw) ?? 1320;
+    const yestOpenMins = parseTimeToMinutes(yestOpenRaw) ?? 600;
+    const yestCloseMins = parseTimeToMinutes(yestCloseRaw) ?? 1320;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    const fmt = (raw) => (raw === '12:00 AM' ? 'midnight' : raw);
+
+    if (yestCloseMins <= yestOpenMins && nowMins < yestCloseMins) {
+      return { text: `Open · Closes at ${fmt(yestCloseRaw)}`, isOpen: true };
+    }
+
+    if (nowMins < todayOpenMins) {
+      return { text: `Closed · Opens at ${todayOpenRaw}`, isOpen: false };
+    }
+
+    const effectiveCloseMins = todayCloseMins <= todayOpenMins ? todayCloseMins + 1440 : todayCloseMins;
+    if (nowMins < effectiveCloseMins) {
+      return { text: `Open · Closes at ${fmt(todayCloseRaw)}`, isOpen: true };
+    }
+
+    return { text: `Closed today at ${fmt(todayCloseRaw)}`, isOpen: false };
   }
 
-  if (nowMins < todayOpenMins) {
-    return { text: `Closed · Opens at ${todayOpenRaw}`, isOpen: false };
+  // Expose pure helpers for Node test runner without ESM exports
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__vfotdHelpers = { parseTimeToMinutes, calculateClosingStatus };
   }
 
-  const effectiveCloseMins = todayCloseMins <= todayOpenMins ? todayCloseMins + 1440 : todayCloseMins;
-  if (nowMins < effectiveCloseMins) {
-    return { text: `Open · Closes at ${fmt(todayCloseRaw)}`, isOpen: true };
-  }
+  if (typeof document === 'undefined') return;
 
-  return { text: `Closed today at ${fmt(todayCloseRaw)}`, isOpen: false };
-}
-
-if (typeof document !== 'undefined') {
-  initApp();
-}
-
-function initApp() {
   // Initialize Vercel Web Analytics queue (no inline script required)
   window.va = window.va || function (...args) {
     (window.vaq = window.vaq || []).push(args);
@@ -605,5 +609,4 @@ function initApp() {
   setTimeout(() => window.location.reload(), Math.max(1000, next6am.getTime() - Date.now()));
 
   resolveLocationAndFetch(false);
-}
-
+})();
