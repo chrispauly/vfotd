@@ -2,7 +2,6 @@
   "name": "vfotd",
   "version": "2.1.0",
   "description": "Fast Culver's Flavor of the Day tracker built for Vercel Edge",
-  "main": "server.js",
   "type": "module",
   "scripts": {
     "dev": "node server.js",

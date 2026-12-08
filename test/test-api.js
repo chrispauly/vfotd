@@ -1,10 +1,16 @@
 import assert from 'node:assert';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import middleware from '../middleware.js';
 import fotdHandler from '../api/fotd.js';
 import geoHandler from '../api/geo.js';
 import proxyHandler from '../api/proxy.js';
 import calendarHandler from '../api/calendar.js';
-import { calculateClosingStatus } from '../public/app.js';
+
+const clientScript = fs.readFileSync(new URL('../public/assets/fotd.js', import.meta.url), 'utf8');
+const sandbox = { globalThis: {} };
+vm.runInNewContext(clientScript, sandbox);
+const { calculateClosingStatus } = sandbox.globalThis.__vfotdHelpers;
 
 console.log('🧪 Starting vfotd Edge Security & API Tests...\n');
 
