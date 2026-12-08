@@ -107,7 +107,7 @@ export default async function handler(request) {
     const upstreamResponse = await fetch(upstreamUrl, {
       method: 'GET',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'User-Agent': 'vfotd/2.1 (+https://github.com/chrispauly/vfotd)',
         'Accept': 'application/json, text/plain, */*',
         'Accept-Language': 'en-US,en;q=0.9'
       },
