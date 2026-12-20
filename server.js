@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import middleware from './middleware.js';
 import fotdHandler from './api/fotd.js';
 import geoHandler from './api/geo.js';
+import geocodeHandler from './api/geocode.js';
 import proxyHandler from './api/proxy.js';
 import calendarHandler from './api/calendar.js';
 
@@ -32,6 +33,7 @@ const MIME_TYPES = {
 const API_ROUTES = new Map([
   ['/api/fotd', fotdHandler],
   ['/api/geo', geoHandler],
+  ['/api/geocode', geocodeHandler],
   ['/api/proxy', proxyHandler],
   ['/api/calendar', calendarHandler]
 ]);

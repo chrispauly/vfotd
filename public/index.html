@@ -194,22 +194,267 @@
       align-items: center;
       gap: 0.3rem;
       background: rgba(0, 0, 0, 0.26);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: var(--radius-pill);
-      padding: 0.22rem 0.6rem;
+      padding: 0.25rem 0.6rem;
+      min-block-size: var(--target-size);
+      font: inherit;
       font-size: 0.8rem;
       line-height: 1.2;
+      color: #ffffff;
+      cursor: pointer;
       max-width: 100%;
+      min-inline-size: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .location-pill:hover {
+      background: rgba(0, 0, 0, 0.38);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .location-pill:focus-visible {
+      outline-color: var(--brand-gold);
+    }
+
+    .location-pin-icon,
+    .location-chevron {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      color: rgba(255, 255, 255, 0.82);
     }
 
     .location-label {
       color: rgba(255, 255, 255, 0.78);
       font-weight: 500;
+      flex-shrink: 0;
     }
 
     .location-value {
       color: var(--brand-gold);
       font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-inline-size: 13rem;
+    }
+
+    /* Location Search Popover */
+    @supports not selector(:popover-open) {
+      [popover]:not(.\:popover-open) {
+        display: none;
+      }
+    }
+
+    .location-popover {
+      inline-size: min(22rem, calc(100vw - 1rem));
+      max-inline-size: calc(100dvw - 1rem);
+      padding: 0.85rem;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      corner-shape: squircle;
+      box-shadow: var(--shadow-md);
+      text-align: start;
+    }
+
+    .location-popover:is(:popover-open, .\:popover-open) {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    @supports (position-area: block-end) {
+      .location-popover {
+        inset: auto;
+        margin: 0.45rem 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      }
+    }
+
+    @supports not (position-area: block-end) {
+      .location-popover {
+        position: fixed;
+        inset-block: 4.5rem auto;
+        inset-inline: 0;
+        margin-inline: auto;
+      }
+    }
+
+    .popover-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-block-end: 0.3rem;
+    }
+
+    .location-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 0.4rem;
+    }
+
+    .location-input {
+      flex: 1;
+      min-inline-size: 0;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      line-height: 1.25;
+      min-height: 48px;
+      padding: 0.55rem 0.7rem;
+      color: var(--text);
+      background: var(--surface-tint);
+      border: 1.5px solid light-dark(#767676, #64748b);
+      border-radius: var(--radius-sm);
+    }
+
+    .location-input:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-color: var(--focus-ring);
+    }
+
+    .location-input:user-invalid,
+    .location-input[aria-invalid="true"] {
+      border-color: light-dark(#b91c1c, #f87171);
+    }
+
+    .location-submit-btn {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 0.55rem 0.9rem;
+      font: 700 0.88rem/1 inherit;
+      color: #ffffff;
+      background: var(--header-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+
+    .location-submit-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .location-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .popover-hint {
+      margin-block-start: 0.35rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .popover-error {
+      margin-block-start: 0.35rem;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--closed-text);
+      background: var(--closed-bg);
+      border-radius: var(--radius-sm);
+    }
+
+    .location-results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.55rem;
+    }
+
+    .location-results-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .location-result-item {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.5rem 0.7rem;
+      text-align: start;
+      font: 600 0.9rem/1.25 inherit;
+      color: var(--text);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .location-result-item:hover {
+      background: var(--btn-bg);
+      border-color: var(--link);
+      color: var(--link);
+    }
+
+    .popover-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .use-gps-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.5rem 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font: 700 0.85rem/1.2 inherit;
+      color: var(--btn-text);
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .use-gps-btn:hover {
+      background: var(--btn-hover-bg);
+      color: var(--btn-hover-text);
+      border-color: var(--btn-hover-bg);
+    }
+
+    .use-gps-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .location-source-note {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 1em;
+    }
+
+    @media (pointer: coarse) {
+      .location-input,
+      .location-submit-btn,
+      .use-gps-btn,
+      .location-result-item {
+        min-height: 52px;
+      }
     }
 
     .status-meta {
@@ -720,8 +965,16 @@
       text-wrap: pretty;
     }
 
-    .empty-cta-btn {
+    .empty-state-actions {
       margin-top: 0.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .empty-cta-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -736,6 +989,18 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       cursor: pointer;
       box-shadow: var(--shadow-sm);
+    }
+
+    .empty-cta-btn.secondary {
+      color: var(--btn-text);
+      background: var(--btn-bg);
+      border-color: var(--btn-border);
+    }
+
+    .empty-cta-btn.secondary:hover {
+      background: var(--btn-hover-bg);
+      color: var(--btn-hover-text);
+      border-color: var(--btn-hover-bg);
     }
 
     .empty-cta-btn svg {
@@ -769,9 +1034,22 @@
       }
 
       .header-controls {
-        flex: 1;
+        flex: 1 1 auto;
         justify-content: flex-end;
         gap: 0.35rem;
+        min-inline-size: 0;
+      }
+
+      .location-value {
+        max-inline-size: 10.5rem;
+      }
+
+      .location-popover {
+        position: fixed;
+        inset-block: 5.6rem auto;
+        inset-inline: 0;
+        margin-inline: auto;
+        position-area: none;
       }
 
       .status-meta {
@@ -853,7 +1131,10 @@
       .status-pill,
       .flavor-badge,
       .distance-pill,
-      .upcoming-day-card {
+      .upcoming-day-card,
+      .location-popover,
+      .location-input,
+      .location-result-item {
         border: 1px solid CanvasText;
       }
     }
@@ -874,10 +1155,17 @@
       </div>
 
       <div class="header-controls">
-        <div class="location-pill">
+        <button id="location-btn" type="button" class="location-pill" popovertarget="location-popover">
+          <svg class="location-pin-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
           <span class="location-label">Near</span>
           <span id="heading-location" class="location-value">Locating…</span>
-        </div>
+          <svg class="location-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
         <span id="fetch-time" class="status-meta"></span>
         <button id="refresh-btn" type="button" class="refresh-btn" aria-label="Refresh locations">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -885,6 +1173,48 @@
           </svg>
           <span>Refresh</span>
         </button>
+      </div>
+    </div>
+
+    <div id="location-popover" popover="auto" class="location-popover">
+      <search>
+        <form id="location-search-form" action="/" method="GET" novalidate>
+          <label for="location-input" class="popover-label">City or ZIP code</label>
+          <div class="location-input-row">
+            <input
+              type="search"
+              id="location-input"
+              name="q"
+              class="location-input"
+              placeholder="e.g. 53717 or Green Bay, WI"
+              autocomplete="postal-code"
+              autocorrect="off"
+              autocapitalize="words"
+              spellcheck="false"
+              enterkeyhint="search"
+              maxlength="80"
+              aria-describedby="location-hint location-error"
+              required
+            >
+            <button type="submit" id="location-submit-btn" class="location-submit-btn">Search</button>
+          </div>
+          <p id="location-hint" class="popover-hint">Check Culver's near any US city or 5-digit ZIP.</p>
+          <p id="location-error" class="popover-error" role="alert" hidden></p>
+        </form>
+      </search>
+      <div id="location-results" class="location-results" hidden></div>
+      <div class="popover-footer">
+        <button type="button" id="use-gps-btn" class="use-gps-btn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7"/>
+            <line x1="12" y1="2" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="22" y2="12"/>
+          </svg>
+          <span>Use my current GPS location</span>
+        </button>
+        <p id="location-source-note" class="location-source-note"></p>
       </div>
     </div>
   </header>

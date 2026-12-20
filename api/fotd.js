@@ -131,8 +131,9 @@ export default async function handler(request) {
     const rawGeofences = raw?.data?.geofences || [];
     const geofences = rawGeofences.map((loc) => slimGeofence(loc, lat, lon));
 
-    const decodedCity = city ? decodeURIComponent(city) : null;
-    const decodedRegion = region ? decodeURIComponent(region) : null;
+    // Only read/expose Vercel IP-geo city headers when actually falling back to IP-geo
+    const decodedCity = usedEdgeGeo && city ? decodeURIComponent(city) : null;
+    const decodedRegion = usedEdgeGeo && region ? decodeURIComponent(region) : null;
 
     // Only edge-cache explicit coordinate requests; vary IP-geo fallback responses by client
     const cacheHeader = usedEdgeGeo
@@ -156,7 +157,8 @@ export default async function handler(request) {
           lat: qLat,
           lon: qLon,
           city: decodedCity,
-          region: decodedRegion
+          region: decodedRegion,
+          source: usedEdgeGeo ? 'ip' : 'coords'
         }
       }),
       {

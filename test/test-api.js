@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import middleware from '../middleware.js';
 import fotdHandler from '../api/fotd.js';
 import geoHandler from '../api/geo.js';
+import geocodeHandler from '../api/geocode.js';
 import proxyHandler from '../api/proxy.js';
 import calendarHandler from '../api/calendar.js';
 
@@ -159,6 +160,105 @@ async function runTests() {
     assert.strictEqual(data.city, 'Madison');
     assert.strictEqual(data.latitude, 43.0731);
     assert.strictEqual(data.hasGeo, true);
+  });
+
+  await testAsync('Omits IP-geo city headers when explicit lat/lon are supplied', async () => {
+    const req = new Request('http://localhost:3000/api/fotd?lat=43.0731&lon=-89.4012&limit=2', {
+      headers: {
+        'x-vercel-ip-city': 'Chicago',
+        'x-vercel-ip-country-region': 'IL'
+      }
+    });
+    const res = await fotdHandler(req);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers.get('x-edge-city'), null, 'Should not emit X-Edge-City on explicit coords');
+    assert.strictEqual(res.headers.get('x-edge-region'), null, 'Should not emit X-Edge-Region on explicit coords');
+    const data = await res.json();
+    assert.strictEqual(data.meta.city, null);
+    assert.strictEqual(data.meta.region, null);
+    assert.strictEqual(data.meta.source, 'coords');
+  });
+
+  await testAsync('Returns IP-geo city and source="ip" when falling back to edge headers', async () => {
+    const req = new Request('http://localhost:3000/api/fotd?limit=2', {
+      headers: {
+        'x-vercel-ip-city': 'Madison',
+        'x-vercel-ip-country-region': 'WI',
+        'x-vercel-ip-latitude': '43.0731',
+        'x-vercel-ip-longitude': '-89.4012'
+      }
+    });
+    const res = await fotdHandler(req);
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.meta.city, 'Madison');
+    assert.strictEqual(data.meta.region, 'WI');
+    assert.strictEqual(data.meta.source, 'ip');
+  });
+
+  // --- 4b. Geocoding & Reverse Geocoding Endpoint Tests ---
+  console.log('\n--- 4b. Geocoding & Reverse Geocoding Endpoint ---');
+
+  await testAsync('Rejects missing parameters on /api/geocode', async () => {
+    const req = new Request('http://localhost:3000/api/geocode');
+    const res = await geocodeHandler(req);
+    assert.strictEqual(res.status, 400);
+  });
+
+  await testAsync('Rejects invalid coordinates on /api/geocode', async () => {
+    const req = new Request('http://localhost:3000/api/geocode?lat=120&lon=-89.4');
+    const res = await geocodeHandler(req);
+    assert.strictEqual(res.status, 400);
+  });
+
+  await testAsync('Rejects 1-character and control-character queries on /api/geocode', async () => {
+    const resShort = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=a'));
+    assert.strictEqual(resShort.status, 400);
+    const resCtrl = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=Madison%00WI'));
+    assert.strictEqual(resCtrl.status, 400);
+  });
+
+  await testAsync('Reverse geocodes Verona, WI and cleans "City of Fitchburg"', async () => {
+    const veronaRes = await geocodeHandler(new Request('http://localhost:3000/api/geocode?lat=42.9908&lon=-89.5332'));
+    assert.strictEqual(veronaRes.status, 200);
+    const verona = await veronaRes.json();
+    assert.strictEqual(verona.label, 'Verona, WI');
+
+    const fitchburgRes = await geocodeHandler(new Request('http://localhost:3000/api/geocode?lat=43.0056&lon=-89.4237'));
+    assert.strictEqual(fitchburgRes.status, 200);
+    const fitchburg = await fitchburgRes.json();
+    assert.strictEqual(fitchburg.label, 'Fitchburg, WI');
+  });
+
+  await testAsync('Forward geocodes ZIP codes (53717, 02116)', async () => {
+    const res53717 = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=53717'));
+    assert.strictEqual(res53717.status, 200);
+    const d53717 = await res53717.json();
+    assert.strictEqual(d53717.results.length, 1);
+    assert.strictEqual(d53717.results[0].name, 'Madison');
+    assert.strictEqual(d53717.results[0].state, 'WI');
+    assert.ok(Math.abs(d53717.results[0].lon - (-89.508)) < 0.05, `Expected 53717 centroid near -89.508, got ${d53717.results[0].lon}`);
+
+    const res02116 = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=02116'));
+    assert.strictEqual(res02116.status, 200);
+    const d02116 = await res02116.json();
+    assert.strictEqual(d02116.results.length, 1);
+    assert.strictEqual(d02116.results[0].name, 'Boston');
+    assert.strictEqual(d02116.results[0].state, 'MA');
+  });
+
+  await testAsync('Forward geocodes "Green Bay WI" and ambiguous "Verona"', async () => {
+    const gbRes = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=Green%20Bay%20WI'));
+    assert.strictEqual(gbRes.status, 200);
+    const gb = await gbRes.json();
+    assert.ok(gb.results.length > 0, 'Expected results for Green Bay WI');
+    assert.strictEqual(gb.results[0].label, 'Green Bay, WI');
+
+    const vRes = await geocodeHandler(new Request('http://localhost:3000/api/geocode?q=Verona'));
+    assert.strictEqual(vRes.status, 200);
+    const v = await vRes.json();
+    assert.ok(v.results.length >= 2, 'Expected multiple US matches for Verona');
+    assert.ok(v.results.some((r) => r.label === 'Verona, WI'), 'Expected Verona, WI among results');
   });
 
   // --- 5. Hours & Midnight Status Tests (testing real frontend export) ---
