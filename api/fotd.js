@@ -16,17 +16,39 @@ function haversineMiles(lat1, lon1, lat2, lon2) {
   return Math.round(3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
+function cleanFlavorText(value) {
+  return String(value || '')
+    .replace(/^z\s*\*+\s*/i, '')
+    .replace(/^\*+\s*/, '')
+    .trim();
+}
+
+function isClosedFlavor(name, slug) {
+  return (
+    /restaurant-closed|store-closed|closed-today/i.test(String(slug || '')) ||
+    /rest(?:au|ua)rant\s+closed|closed\s+today|store\s+closed/i.test(String(name || ''))
+  );
+}
+
 function slimGeofence(loc, originLat, originLon) {
   const m = loc.metadata || {};
   const coords = loc.geometryCenter?.coordinates;
-  const distanceMiles =
-    Array.isArray(coords) && coords.length === 2
-      ? haversineMiles(originLat, originLon, coords[1], coords[0])
-      : null;
+  const hasCoords = Array.isArray(coords) && coords.length === 2;
+  const distanceMiles = hasCoords
+    ? haversineMiles(originLat, originLon, coords[1], coords[0])
+    : null;
+  const storeLat = hasCoords && typeof coords[1] === 'number' ? Math.round(coords[1] * 1e5) / 1e5 : null;
+  const storeLon = hasCoords && typeof coords[0] === 'number' ? Math.round(coords[0] * 1e5) / 1e5 : null;
+
+  const cleanedName = cleanFlavorText(m.flavorOfDayName);
+  const closed = isClosedFlavor(cleanedName, m.flavorOfDaySlug);
+  const cleanedDesc = cleanFlavorText(m.flavorOfTheDayDescription);
 
   return {
     description: loc.description || '',
     distanceMiles,
+    lat: storeLat,
+    lon: storeLon,
     metadata: {
       name: m.name || '',
       slug: m.slug || '',
@@ -36,9 +58,9 @@ function slimGeofence(loc, originLat, originLon) {
       postalCode: m.postalCode || '',
       driveThruHours: m.driveThruHours || '',
       dineInHours: m.dineInHours || '',
-      flavorOfDayName: m.flavorOfDayName || '',
+      flavorOfDayName: closed ? 'Restaurant Closed Today' : cleanedName,
       flavorOfDaySlug: m.flavorOfDaySlug || '',
-      flavorOfTheDayDescription: m.flavorOfTheDayDescription || ''
+      flavorOfTheDayDescription: cleanedDesc
     }
   };
 }

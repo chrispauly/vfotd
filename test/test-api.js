@@ -6,12 +6,12 @@ import fotdHandler from '../api/fotd.js';
 import geoHandler from '../api/geo.js';
 import geocodeHandler from '../api/geocode.js';
 import proxyHandler from '../api/proxy.js';
-import calendarHandler from '../api/calendar.js';
+import calendarHandler, { extractVerifiedCalendar } from '../api/calendar.js';
 
 const clientScript = fs.readFileSync(new URL('../public/assets/fotd.js', import.meta.url), 'utf8');
 const sandbox = { globalThis: {} };
 vm.runInNewContext(clientScript, sandbox);
-const { calculateClosingStatus } = sandbox.globalThis.__vfotdHelpers;
+const { calculateClosingStatus, normalizeFlavorDisplay, computeMiniMapTiles } = sandbox.globalThis.__vfotdHelpers;
 
 console.log('🧪 Starting vfotd Edge Security & API Tests...\n');
 
@@ -142,6 +142,8 @@ async function runTests() {
     assert.ok(firstLoc.metadata.flavorOfDayName, 'Should have flavor of the day name');
     assert.strictEqual(firstLoc.geometry, undefined, 'Should strip bloated polygon geometry');
     assert.strictEqual(typeof firstLoc.distanceMiles, 'number', 'Should compute distance in miles');
+    assert.strictEqual(typeof firstLoc.lat, 'number', 'Should expose numeric store latitude');
+    assert.strictEqual(typeof firstLoc.lon, 'number', 'Should expose numeric store longitude');
   });
 
   await testAsync('Returns edge geo fallback correctly', async () => {
@@ -274,6 +276,69 @@ async function runTests() {
     assert.strictEqual(status.text, 'Open · Closes at midnight');
   });
 
+  // --- 5b. Closed Flavor & Sort Prefix Normalization ---
+  console.log('\n--- 5b. Flavor Display Normalization ---');
+
+  test('Cleans "z *Restaurant Closed Today" and "z *Restuarant Closed Today" for Today and Upcoming', () => {
+    const todayClosed = normalizeFlavorDisplay({
+      name: 'z *Restaurant Closed Today',
+      description: '',
+      slug: 'restaurant-closed',
+      isToday: true
+    });
+    assert.strictEqual(todayClosed.isClosed, true);
+    assert.strictEqual(todayClosed.title, 'Restaurant Closed Today');
+    assert.strictEqual(todayClosed.badge, 'Closed');
+    assert.ok(todayClosed.description.includes('closed today'), 'Should supply friendly closed description');
+
+    const typoClosed = normalizeFlavorDisplay({
+      name: 'z *Restuarant Closed Today',
+      slug: '',
+      isToday: false
+    });
+    assert.strictEqual(typoClosed.isClosed, true);
+    assert.strictEqual(typoClosed.title, 'Restaurant Closed');
+  });
+
+  test('Detects closed flavor from slug and preserves normal flavors starting with Z', () => {
+    const bySlug = normalizeFlavorDisplay({
+      name: 'Closed',
+      slug: 'restaurant-closed',
+      isToday: false
+    });
+    assert.strictEqual(bySlug.isClosed, true);
+    assert.strictEqual(bySlug.title, 'Restaurant Closed');
+
+    const zesty = normalizeFlavorDisplay({
+      name: 'Zesty Lemon Swirl',
+      description: 'Bright lemon custard',
+      slug: 'zesty-lemon-swirl',
+      isToday: true
+    });
+    assert.strictEqual(zesty.isClosed, false);
+    assert.strictEqual(zesty.title, 'Zesty Lemon Swirl');
+    assert.strictEqual(zesty.badge, 'Today');
+  });
+
+  // --- 5c. Desktop Mini Map Tile Math ---
+  console.log('\n--- 5c. Desktop Mini Map Tile Math ---');
+
+  test('computeMiniMapTiles returns 4 centered tiles with pin inside [128, 384)', () => {
+    const res = computeMiniMapTiles(43.03608, -89.41502, 15);
+    assert.ok(res, 'Expected tile calculation result');
+    assert.strictEqual(res.zoom, 15);
+    assert.strictEqual(res.tiles.length, 4);
+    assert.ok(res.pinX >= 128 && res.pinX < 384, `Expected pinX in [128, 384), got ${res.pinX}`);
+    assert.ok(res.pinY >= 128 && res.pinY < 384, `Expected pinY in [128, 384), got ${res.pinY}`);
+  });
+
+  test('computeMiniMapTiles returns null for invalid or out-of-range coordinates', () => {
+    assert.strictEqual(computeMiniMapTiles(null, -89.4), null);
+    assert.strictEqual(computeMiniMapTiles(90, -89.4), null);
+    assert.strictEqual(computeMiniMapTiles(43.0, 200), null);
+    assert.strictEqual(computeMiniMapTiles(NaN, -89.4), null);
+  });
+
   // --- 6. Calendar Endpoint Tests ---
   console.log('\n--- 6. Upcoming 4-Day Calendar Endpoint ---');
 
@@ -299,8 +364,60 @@ async function runTests() {
     assert.ok(Array.isArray(data.upcoming), 'Should return upcoming array');
     assert.strictEqual(data.upcoming.length, 4);
     assert.ok(data.upcoming[0].date > todayStr, 'First upcoming date should be after today');
+    for (const day of data.upcoming) {
+      assert.ok(!/^z\s*\*/i.test(day.title), `Upcoming title should not start with CMS sort prefix: ${day.title}`);
+      if (day.isClosed) {
+        assert.strictEqual(day.title, 'Restaurant Closed');
+      }
+    }
     console.log(`      Upcoming days retrieved: ${data.upcoming.length}`);
     console.log(`      First upcoming day: ${data.upcoming[0].dayName} (${data.upcoming[0].dateFormatted}) -> ${data.upcoming[0].title}`);
+  });
+
+  test('extractVerifiedCalendar accepts matching slug and rejects mismatched upstream payloads', () => {
+    const makeHtml = (calSlug, detailsSlug) =>
+      `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+        props: {
+          pageProps: {
+            page: {
+              customData: {
+                restaurantDetails: { urlSlug: detailsSlug },
+                restaurantCalendar: {
+                  restaurant: { slug: calSlug },
+                  flavors: [
+                    { onDate: '2026-12-23T00:00:00', title: 'z *Restaurant Closed Today', urlSlug: 'restaurant-closed' },
+                    { onDate: '2026-12-24T00:00:00', title: 'Caramel Pecan', urlSlug: 'caramel-pecan' }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      })}</script>`;
+
+    const ok = extractVerifiedCalendar(makeHtml('verona', 'verona'), 'verona', '2026-12-22');
+    assert.strictEqual(ok.matched, true);
+    assert.strictEqual(ok.upcoming.length, 2);
+    assert.strictEqual(ok.upcoming[0].title, 'Restaurant Closed');
+    assert.strictEqual(ok.upcoming[0].isClosed, true);
+    assert.strictEqual(ok.upcoming[1].title, 'Caramel Pecan');
+
+    const wrongStore = extractVerifiedCalendar(
+      makeHtml('madison-wi-mineral-point-rd', 'madison-wi-mineral-point-rd'),
+      'verona',
+      '2026-12-22'
+    );
+    assert.strictEqual(wrongStore.matched, false);
+    assert.strictEqual(wrongStore.actualSlug, 'madison-wi-mineral-point-rd');
+    assert.strictEqual(wrongStore.upcoming.length, 0);
+
+    const splitMismatch = extractVerifiedCalendar(
+      makeHtml('madison-wi-mineral-point-rd', 'verona'),
+      'verona',
+      '2026-12-22'
+    );
+    assert.strictEqual(splitMismatch.matched, false);
+    assert.strictEqual(splitMismatch.upcoming.length, 0);
   });
 
   console.log(`\n========================================`);

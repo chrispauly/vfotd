@@ -69,9 +69,86 @@
     return { text: `Closed today at ${fmt(todayCloseRaw)}`, isOpen: false };
   }
 
+  function normalizeFlavorDisplay({ name = '', description = '', slug = '', isToday = true } = {}) {
+    const stripSortPrefix = (text) =>
+      String(text || '')
+        .replace(/^z\s*\*+\s*/i, '')
+        .replace(/^\*+\s*/, '')
+        .trim();
+
+    const cleanedName = stripSortPrefix(name);
+    const cleanedDesc = stripSortPrefix(description);
+    const isClosed =
+      /restaurant-closed|store-closed|closed-today/i.test(String(slug || '')) ||
+      /rest(?:au|ua)rant\s+closed|closed\s+today|store\s+closed/i.test(cleanedName);
+
+    if (isClosed) {
+      const hasUsefulDesc =
+        cleanedDesc &&
+        !/^rest(?:au|ua)rant\s+closed/i.test(cleanedDesc) &&
+        !/^closed\s+today/i.test(cleanedDesc);
+
+      return {
+        title: isToday ? 'Restaurant Closed Today' : 'Restaurant Closed',
+        badge: 'Closed',
+        description: isToday
+          ? (hasUsefulDesc
+              ? cleanedDesc
+              : 'This restaurant is closed today. Check the upcoming schedule for the next Flavor of the Day.')
+          : cleanedDesc,
+        isClosed: true
+      };
+    }
+
+    return {
+      title: cleanedName || 'Flavor of the Day',
+      badge: isToday ? 'Today' : '',
+      description: cleanedDesc,
+      isClosed: false
+    };
+  }
+
+  function computeMiniMapTiles(lat, lon, zoom = 15) {
+    if (
+      typeof lat !== 'number' ||
+      typeof lon !== 'number' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      lat < -85 ||
+      lat > 85 ||
+      lon < -180 ||
+      lon > 180
+    ) {
+      return null;
+    }
+    const n = 2 ** zoom;
+    const xFloat = ((lon + 180) / 360) * n;
+    const latRad = (lat * Math.PI) / 180;
+    const yFloat = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+    const baseX = Math.floor(xFloat - 0.5);
+    const baseY = Math.floor(yFloat - 0.5);
+    const pinX = Math.round((xFloat - baseX) * 256 * 10) / 10;
+    const pinY = Math.round((yFloat - baseY) * 256 * 10) / 10;
+
+    const tiles = [];
+    for (let dy = 0; dy < 2; dy++) {
+      for (let dx = 0; dx < 2; dx++) {
+        const x = (((baseX + dx) % n) + n) % n;
+        const y = Math.max(0, Math.min(n - 1, baseY + dy));
+        tiles.push({ x, y, z: zoom });
+      }
+    }
+    return { zoom, pinX, pinY, tiles };
+  }
+
   // Expose pure helpers for Node test runner without ESM exports
   if (typeof globalThis !== 'undefined') {
-    globalThis.__vfotdHelpers = { parseTimeToMinutes, calculateClosingStatus };
+    globalThis.__vfotdHelpers = {
+      parseTimeToMinutes,
+      calculateClosingStatus,
+      normalizeFlavorDisplay,
+      computeMiniMapTiles
+    };
   }
 
   if (typeof document === 'undefined') return;
@@ -98,7 +175,9 @@
 
   const calendarCache = new Map();
   const supportsNativePopover = Object.hasOwn(HTMLElement.prototype, 'popover');
+  const desktopMapQuery = window.matchMedia('(min-width: 740px)');
   let calendarObserver = null;
+  let mapObserver = null;
   let activeFetchId = 0;
   let lastGpsTimestamp = 0;
   let currentLocation = null; // { lat, lon, cityName, source: 'gps' | 'ip' | 'manual' }
@@ -317,7 +396,7 @@
     headerRow.appendChild(el('span', 'calendar-title', 'Next 4 Days'));
 
     const moreLink = el('a', 'calendar-link-more');
-    moreLink.href = `https://www.culvers.com/restaurants/${encodeURIComponent(slug)}#view-calendar`;
+    moreLink.href = `https://www.culvers.com/restaurants/${encodeURIComponent(slug)}?tab=current#view-calendar`;
     moreLink.target = '_blank';
     moreLink.rel = 'noopener noreferrer';
     moreLink.append('Full Month →');
@@ -326,7 +405,16 @@
 
     const grid = el('div', 'upcoming-grid');
     for (const item of upcomingList) {
-      const dayCard = el('div', 'upcoming-day-card');
+      const normalized = normalizeFlavorDisplay({
+        name: item.title,
+        slug: item.slug,
+        isToday: false
+      });
+      const dayClosed = Boolean(item.isClosed || normalized.isClosed);
+      const dayCard = el('a', dayClosed ? 'upcoming-day-card is-closed-day' : 'upcoming-day-card');
+      dayCard.href = `https://www.culvers.com/restaurants/${encodeURIComponent(slug)}?tab=upcoming#view-calendar`;
+      dayCard.target = '_blank';
+      dayCard.rel = 'noopener noreferrer';
       dayCard.appendChild(el('span', 'upcoming-date-pill', `${item.dayName} ${item.dateFormatted}`));
 
       const img = document.createElement('img');
@@ -342,7 +430,8 @@
       }, { once: true });
       dayCard.appendChild(img);
 
-      dayCard.appendChild(el('span', 'upcoming-flavor-name', item.title));
+      dayCard.appendChild(el('span', 'upcoming-flavor-name', normalized.title));
+      dayCard.appendChild(el('span', 'visually-hidden', ` at ${storeName}`));
       grid.appendChild(dayCard);
     }
 
@@ -365,8 +454,12 @@
       });
       if (!res.ok) throw new Error('Calendar fetch failed');
       const data = await res.json();
+      if (!data.slug || data.slug.toLowerCase() !== slug.toLowerCase()) {
+        throw new Error('Calendar slug mismatch');
+      }
       const upcoming = data.upcoming || [];
       calendarCache.set(cacheKey, upcoming);
+      if (!containerEl.isConnected || containerEl.dataset.slug !== slug) return;
       renderUpcomingFlavors(upcoming, containerEl, slug, storeName);
     } catch {
       containerEl.hidden = true;
@@ -392,9 +485,72 @@
     );
   }
 
+  function hydrateMiniMap(mapLink) {
+    if (!mapLink || mapLink.dataset.hydrated === '1' || !desktopMapQuery.matches) return;
+    const lat = Number(mapLink.dataset.lat);
+    const lon = Number(mapLink.dataset.lon);
+    const tileInfo = computeMiniMapTiles(lat, lon, 15);
+    if (!tileInfo) return;
+
+    const tilesWrap = mapLink.querySelector('.store-map-tiles');
+    if (!tilesWrap) return;
+
+    tilesWrap.style.setProperty('--pin-x', `${tileInfo.pinX}px`);
+    tilesWrap.style.setProperty('--pin-y', `${tileInfo.pinY}px`);
+
+    const frag = document.createDocumentFragment();
+    for (const tile of tileInfo.tiles) {
+      const tileImg = document.createElement('img');
+      tileImg.src = `https://tile.openstreetmap.org/${tile.z}/${tile.x}/${tile.y}.png`;
+      tileImg.width = 256;
+      tileImg.height = 256;
+      tileImg.alt = '';
+      tileImg.loading = 'lazy';
+      tileImg.decoding = 'async';
+      tileImg.fetchPriority = 'low';
+      tileImg.referrerPolicy = 'strict-origin-when-cross-origin';
+      frag.appendChild(tileImg);
+    }
+
+    tilesWrap.replaceChildren(frag);
+    mapLink.dataset.hydrated = '1';
+  }
+
+  function resetMapObserver() {
+    if (mapObserver) mapObserver.disconnect();
+    if (!('IntersectionObserver' in window)) {
+      mapObserver = null;
+      return;
+    }
+    mapObserver = new IntersectionObserver(
+      (entries, obs) => {
+        if (!desktopMapQuery.matches) return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target;
+          obs.unobserve(target);
+          hydrateMiniMap(target);
+        }
+      },
+      { rootMargin: '250px 0px' }
+    );
+  }
+
+  desktopMapQuery.addEventListener('change', (e) => {
+    if (!e.matches) return;
+    document.querySelectorAll('.store-map-link:not([data-hydrated="1"])').forEach((node) => {
+      if (mapObserver) {
+        mapObserver.observe(node);
+      } else {
+        hydrateMiniMap(node);
+      }
+    });
+  });
+
   function renderLocations(locations, cityName) {
     if (cityName) locationBadge.textContent = cityName;
     resetCalendarObserver();
+    resetMapObserver();
 
     const validLocations = (locations || []).filter((loc) => loc?.metadata?.flavorOfDayName);
 
@@ -430,11 +586,9 @@
       const storeName = loc.description || meta.name || "Culver's";
       const card = el('article', index === 0 ? 'card is-nearest' : 'card');
 
-      // 1. Compact Store Header
+      // 1. Store Header (Compact 2-row grid on mobile; stacked + mini map on desktop)
       const storeHeader = el('header', 'card-store');
-      const topRow = el('div', 'store-top');
       const headingGroup = el('div', 'store-heading-group');
-
       headingGroup.appendChild(el('h2', 'card-title', storeName));
 
       if (typeof loc.distanceMiles === 'number') {
@@ -443,8 +597,7 @@
       } else if (index === 0) {
         headingGroup.appendChild(el('span', 'distance-pill', 'Nearest'));
       }
-
-      topRow.appendChild(headingGroup);
+      storeHeader.appendChild(headingGroup);
 
       const addressParts = [meta.street, meta.city, meta.state, meta.postalCode].filter(Boolean);
       const fullAddress = addressParts.join(', ');
@@ -460,9 +613,7 @@
       );
       directionsLink.append('Directions');
       directionsLink.appendChild(el('span', 'visually-hidden', ` to ${storeName}`));
-      topRow.appendChild(directionsLink);
-
-      storeHeader.appendChild(topRow);
+      storeHeader.appendChild(directionsLink);
 
       const metaRow = el('div', 'store-meta-row');
       const hoursStatus = calculateClosingStatus(meta.driveThruHours || meta.dineInHours);
@@ -478,24 +629,73 @@
         metaRow.appendChild(el('span', 'card-address', fullAddress));
       }
       storeHeader.appendChild(metaRow);
+
+      // Desktop-only clickable mini map preview (hidden & zero tiles fetched on mobile)
+      if (typeof loc.lat === 'number' && typeof loc.lon === 'number') {
+        const mapLink = el('a', 'store-map-link');
+        mapLink.href = directionsLink.href;
+        mapLink.target = '_blank';
+        mapLink.rel = 'noopener noreferrer';
+        mapLink.setAttribute('aria-label', `Open map and directions to ${storeName}`);
+        mapLink.dataset.lat = String(loc.lat);
+        mapLink.dataset.lon = String(loc.lon);
+
+        mapLink.appendChild(el('div', 'store-map-tiles'));
+
+        const pin = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        pin.setAttribute('viewBox', '0 0 26 32');
+        pin.setAttribute('class', 'store-map-pin');
+        pin.setAttribute('aria-hidden', 'true');
+        const pinPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pinPath.setAttribute('d', 'M13 1C6.4 1 1 6.4 1 13c0 8.6 12 18 12 18s12-9.4 12-18C25 6.4 19.6 1 13 1Z');
+        pinPath.setAttribute('fill', '#005696');
+        pinPath.setAttribute('stroke', '#ffffff');
+        pinPath.setAttribute('stroke-width', '2');
+        const pinDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pinDot.setAttribute('cx', '13');
+        pinDot.setAttribute('cy', '12.5');
+        pinDot.setAttribute('r', '4.2');
+        pinDot.setAttribute('fill', '#f8be14');
+        pin.append(pinPath, pinDot);
+        mapLink.appendChild(pin);
+
+        mapLink.appendChild(el('span', 'store-map-cta', 'Map ↗'));
+        mapLink.appendChild(el('span', 'store-map-attr', '© OpenStreetMap'));
+        storeHeader.appendChild(mapLink);
+
+        if (desktopMapQuery.matches) {
+          if (index < 2 || !mapObserver) {
+            hydrateMiniMap(mapLink);
+          } else {
+            mapObserver.observe(mapLink);
+          }
+        }
+      }
+
       card.appendChild(storeHeader);
 
-      // 2. Prominent Today's Flavor Hero
+      // 2. Prominent Today's Flavor Hero (Middle on desktop)
+      const todayFlavor = normalizeFlavorDisplay({
+        name: meta.flavorOfDayName,
+        description: meta.flavorOfTheDayDescription,
+        slug: meta.flavorOfDaySlug,
+        isToday: true
+      });
       const hasSlug = Boolean(meta.slug);
-      const flavorCard = el(hasSlug ? 'a' : 'div', 'card-flavor');
+      const flavorCard = el(hasSlug ? 'a' : 'div', todayFlavor.isClosed ? 'card-flavor is-closed-flavor' : 'card-flavor');
       if (hasSlug) {
-        flavorCard.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}#view-calendar`;
+        flavorCard.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}`;
         flavorCard.target = '_blank';
         flavorCard.rel = 'noopener noreferrer';
       }
 
-      flavorCard.appendChild(el('span', 'flavor-badge', 'Today'));
+      flavorCard.appendChild(el('span', todayFlavor.isClosed ? 'flavor-badge is-closed' : 'flavor-badge', todayFlavor.badge));
 
       const img = document.createElement('img');
       img.className = 'flavor-img';
-      img.alt = meta.flavorOfDayName;
-      img.width = 176;
-      img.height = 164;
+      img.alt = todayFlavor.title;
+      img.width = 164;
+      img.height = 156;
       img.decoding = 'async';
       if (index === 0) {
         img.fetchPriority = 'high';
@@ -511,9 +711,9 @@
       flavorCard.appendChild(img);
 
       const details = el('div', 'flavor-details');
-      details.appendChild(el('span', 'flavor-name', meta.flavorOfDayName));
-      if (meta.flavorOfTheDayDescription) {
-        details.appendChild(el('p', 'flavor-desc', meta.flavorOfTheDayDescription));
+      details.appendChild(el('span', 'flavor-name', todayFlavor.title));
+      if (todayFlavor.description) {
+        details.appendChild(el('p', 'flavor-desc', todayFlavor.description));
       }
       flavorCard.appendChild(details);
       card.appendChild(flavorCard);
@@ -527,7 +727,7 @@
         const calHeader = el('div', 'calendar-header');
         calHeader.appendChild(el('span', 'calendar-title', 'Next 4 Days'));
         const calMore = el('a', 'calendar-link-more');
-        calMore.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}#view-calendar`;
+        calMore.href = `https://www.culvers.com/restaurants/${encodeURIComponent(meta.slug)}?tab=current#view-calendar`;
         calMore.target = '_blank';
         calMore.rel = 'noopener noreferrer';
         calMore.append('Full Month →');
