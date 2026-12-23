@@ -20,10 +20,16 @@ function cleanUpcomingFlavor(rawTitle, slug) {
   };
 }
 
+function sanitizeCulversImageUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  return trimmed.startsWith('https://cdn.culvers.com/') ? trimmed : null;
+}
+
 export function extractVerifiedCalendar(html, expectedSlug, todayStr) {
   const nextDataMatch = String(html || '').match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   if (!nextDataMatch) {
-    return { matched: false, actualSlug: null, upcoming: [] };
+    return { matched: false, actualSlug: null, today: null, upcoming: [] };
   }
 
   let json;
@@ -31,7 +37,7 @@ export function extractVerifiedCalendar(html, expectedSlug, todayStr) {
     json = JSON.parse(nextDataMatch[1]);
   } catch (parseErr) {
     console.warn('Failed to parse __NEXT_DATA__ JSON:', parseErr);
-    return { matched: false, actualSlug: null, upcoming: [] };
+    return { matched: false, actualSlug: null, today: null, upcoming: [] };
   }
 
   const customData = json?.props?.pageProps?.page?.customData;
@@ -46,11 +52,29 @@ export function extractVerifiedCalendar(html, expectedSlug, todayStr) {
     return {
       matched: false,
       actualSlug: calendarSlug || detailsSlug || null,
+      today: null,
       upcoming: []
     };
   }
 
   const allFlavors = customData?.restaurantCalendar?.flavors || [];
+  const detailsFlavors = customData?.restaurantDetails?.flavors || [];
+  const todayEntry =
+    allFlavors.find((f) => f.onDate && f.onDate.split('T')[0] === todayStr) ||
+    detailsFlavors.find((f) => f.calendarDate && f.calendarDate.split('T')[0] === todayStr) ||
+    null;
+
+  let today = null;
+  if (todayEntry) {
+    const cleanedToday = cleanUpcomingFlavor(todayEntry.title || todayEntry.name, todayEntry.urlSlug);
+    today = {
+      date: todayStr,
+      title: cleanedToday.isClosed ? 'Restaurant Closed Today' : cleanedToday.title,
+      isClosed: cleanedToday.isClosed,
+      image: sanitizeCulversImageUrl(todayEntry.image?.src || todayEntry.image?.imagePath)
+    };
+  }
+
   const upcoming = allFlavors
     .filter((f) => f.onDate && f.onDate.split('T')[0] > todayStr)
     .sort((a, b) => a.onDate.localeCompare(b.onDate))
@@ -72,7 +96,7 @@ export function extractVerifiedCalendar(html, expectedSlug, todayStr) {
       };
     });
 
-  return { matched: true, actualSlug: expectedSlug, upcoming };
+  return { matched: true, actualSlug: expectedSlug, today, upcoming };
 }
 
 export default async function handler(request) {
@@ -138,7 +162,7 @@ export default async function handler(request) {
 
       if (result.matched) {
         return new Response(
-          JSON.stringify({ slug, upcoming: result.upcoming }),
+          JSON.stringify({ slug, today: result.today, upcoming: result.upcoming }),
           {
             status: 200,
             headers: {
