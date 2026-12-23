@@ -361,6 +361,7 @@ async function runTests() {
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.strictEqual(data.slug, 'madison-todd-drive');
+    assert.ok(data.today === null || typeof data.today.title === 'string', 'today should be null or have string title');
     assert.ok(Array.isArray(data.upcoming), 'Should return upcoming array');
     assert.strictEqual(data.upcoming.length, 4);
     assert.ok(data.upcoming[0].date > todayStr, 'First upcoming date should be after today');
@@ -370,12 +371,15 @@ async function runTests() {
         assert.strictEqual(day.title, 'Restaurant Closed');
       }
     }
+    if (data.today?.image) {
+      console.log(`      Today image verified: ${data.today.image}`);
+    }
     console.log(`      Upcoming days retrieved: ${data.upcoming.length}`);
     console.log(`      First upcoming day: ${data.upcoming[0].dayName} (${data.upcoming[0].dateFormatted}) -> ${data.upcoming[0].title}`);
   });
 
   test('extractVerifiedCalendar accepts matching slug and rejects mismatched upstream payloads', () => {
-    const makeHtml = (calSlug, detailsSlug) =>
+    const makeHtml = (calSlug, detailsSlug, todayImg = 'https://cdn.culvers.com/menu-item-detail/oreo-reeses-cheesecake.png') =>
       `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
         props: {
           pageProps: {
@@ -385,6 +389,12 @@ async function runTests() {
                 restaurantCalendar: {
                   restaurant: { slug: calSlug },
                   flavors: [
+                    {
+                      onDate: '2026-12-22T00:00:00',
+                      title: "OREO® REESE'S Cheesecake",
+                      urlSlug: 'oreo-reeses-cheesecake',
+                      image: { src: todayImg }
+                    },
                     { onDate: '2026-12-23T00:00:00', title: 'z *Restaurant Closed Today', urlSlug: 'restaurant-closed' },
                     { onDate: '2026-12-24T00:00:00', title: 'Caramel Pecan', urlSlug: 'caramel-pecan' }
                   ]
@@ -397,10 +407,20 @@ async function runTests() {
 
     const ok = extractVerifiedCalendar(makeHtml('verona', 'verona'), 'verona', '2026-12-22');
     assert.strictEqual(ok.matched, true);
+    assert.strictEqual(ok.today?.title, "OREO® REESE'S Cheesecake");
+    assert.strictEqual(ok.today?.image, 'https://cdn.culvers.com/menu-item-detail/oreo-reeses-cheesecake.png');
     assert.strictEqual(ok.upcoming.length, 2);
     assert.strictEqual(ok.upcoming[0].title, 'Restaurant Closed');
     assert.strictEqual(ok.upcoming[0].isClosed, true);
     assert.strictEqual(ok.upcoming[1].title, 'Caramel Pecan');
+
+    const badImg = extractVerifiedCalendar(
+      makeHtml('verona', 'verona', 'https://evil.example.com/fake.png'),
+      'verona',
+      '2026-12-22'
+    );
+    assert.strictEqual(badImg.matched, true);
+    assert.strictEqual(badImg.today?.image, null, 'Should strip non-Culver CDN image URLs');
 
     const wrongStore = extractVerifiedCalendar(
       makeHtml('madison-wi-mineral-point-rd', 'madison-wi-mineral-point-rd'),
@@ -409,6 +429,7 @@ async function runTests() {
     );
     assert.strictEqual(wrongStore.matched, false);
     assert.strictEqual(wrongStore.actualSlug, 'madison-wi-mineral-point-rd');
+    assert.strictEqual(wrongStore.today, null);
     assert.strictEqual(wrongStore.upcoming.length, 0);
 
     const splitMismatch = extractVerifiedCalendar(
@@ -417,6 +438,7 @@ async function runTests() {
       '2026-12-22'
     );
     assert.strictEqual(splitMismatch.matched, false);
+    assert.strictEqual(splitMismatch.today, null);
     assert.strictEqual(splitMismatch.upcoming.length, 0);
   });
 

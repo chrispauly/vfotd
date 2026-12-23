@@ -438,13 +438,28 @@
     containerEl.replaceChildren(headerRow, grid);
   }
 
+  function syncTodayFlavorImage(containerEl, today) {
+    if (!today?.image || typeof today.image !== 'string' || !today.image.startsWith('https://cdn.culvers.com/')) {
+      return;
+    }
+    const flavorImg = containerEl.closest('.card')?.querySelector('.flavor-img');
+    if (flavorImg && flavorImg.src !== today.image) {
+      flavorImg.addEventListener('error', () => {
+        if (!flavorImg.src.endsWith('/ice-cream.svg')) flavorImg.src = '/ice-cream.svg';
+      }, { once: true });
+      flavorImg.src = today.image;
+    }
+  }
+
   async function loadUpcomingCalendar(slug, containerEl, storeName) {
     if (!slug || !containerEl) return;
 
     const localToday = getLocalTodayStr();
     const cacheKey = `${slug}_${localToday}`;
     if (calendarCache.has(cacheKey)) {
-      renderUpcomingFlavors(calendarCache.get(cacheKey), containerEl, slug, storeName);
+      const cached = calendarCache.get(cacheKey);
+      syncTodayFlavorImage(containerEl, cached.today);
+      renderUpcomingFlavors(cached.upcoming, containerEl, slug, storeName);
       return;
     }
 
@@ -457,10 +472,11 @@
       if (!data.slug || data.slug.toLowerCase() !== slug.toLowerCase()) {
         throw new Error('Calendar slug mismatch');
       }
-      const upcoming = data.upcoming || [];
-      calendarCache.set(cacheKey, upcoming);
+      const entry = { upcoming: data.upcoming || [], today: data.today || null };
+      calendarCache.set(cacheKey, entry);
       if (!containerEl.isConnected || containerEl.dataset.slug !== slug) return;
-      renderUpcomingFlavors(upcoming, containerEl, slug, storeName);
+      syncTodayFlavorImage(containerEl, entry.today);
+      renderUpcomingFlavors(entry.upcoming, containerEl, slug, storeName);
     } catch {
       containerEl.hidden = true;
     }
